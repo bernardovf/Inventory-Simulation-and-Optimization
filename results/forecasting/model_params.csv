@@ -1,0 +1,61 @@
+series,model,params
+W1/P1,naive,
+W1/P1,seasonal_naive,
+W1/P1,train_mean,mean=1729.47
+W1/P1,moving_average,window=91
+W1/P1,seasonal_moving_average,weeks=12
+W1/P1,ses,alpha=0.01
+W1/P1,ses_weekday_profile,alpha=0.07
+W1/P1,holt_winters,"alpha=0.09, gamma=0.01"
+W1/P1,croston_sba,alpha=0.02
+W1/P1,tsb,"alpha=0.02, beta=0.38"
+W1/P1,gradient_boosting,train_rows=1876
+W1/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+W2/P1,naive,
+W2/P1,seasonal_naive,
+W2/P1,train_mean,mean=1916.46
+W2/P1,moving_average,window=91
+W2/P1,seasonal_moving_average,weeks=12
+W2/P1,ses,alpha=0.01
+W2/P1,ses_weekday_profile,alpha=0.01
+W2/P1,holt_winters,"alpha=0.03, gamma=0.05"
+W2/P1,croston_sba,alpha=0.02
+W2/P1,tsb,"alpha=0.02, beta=0.38"
+W2/P1,gradient_boosting,train_rows=1876
+W2/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+W3/P1,naive,
+W3/P1,seasonal_naive,
+W3/P1,train_mean,mean=1823.9
+W3/P1,moving_average,window=91
+W3/P1,seasonal_moving_average,weeks=12
+W3/P1,ses,alpha=0.01
+W3/P1,ses_weekday_profile,alpha=0.01
+W3/P1,holt_winters,"alpha=0.01, gamma=0.05"
+W3/P1,croston_sba,alpha=0.02
+W3/P1,tsb,"alpha=0.02, beta=0.38"
+W3/P1,gradient_boosting,train_rows=1876
+W3/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+W4/P1,naive,
+W4/P1,seasonal_naive,
+W4/P1,train_mean,mean=1514.24
+W4/P1,moving_average,window=91
+W4/P1,seasonal_moving_average,weeks=12
+W4/P1,ses,alpha=0.01
+W4/P1,ses_weekday_profile,alpha=0.01
+W4/P1,holt_winters,"alpha=0.01, gamma=0.02"
+W4/P1,croston_sba,alpha=0.02
+W4/P1,tsb,"alpha=0.02, beta=0.02"
+W4/P1,gradient_boosting,train_rows=1876
+W4/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+W5/P1,naive,
+W5/P1,seasonal_naive,
+W5/P1,train_mean,mean=1163.65
+W5/P1,moving_average,window=56
+W5/P1,seasonal_moving_average,weeks=12
+W5/P1,ses,alpha=0.01
+W5/P1,ses_weekday_profile,alpha=0.01
+W5/P1,holt_winters,"alpha=0.01, gamma=0.02"
+W5/P1,croston_sba,alpha=0.02
+W5/P1,tsb,"alpha=0.02, beta=0.02"
+W5/P1,gradient_boosting,train_rows=1876
+W5/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
