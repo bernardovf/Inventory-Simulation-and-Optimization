@@ -11,4 +11,4 @@ Daily demand for a single item (`P1`) across five distribution centers / plants 
 | `Billing_Date` | Billing date, `M/D/YYYY` |
 | `Sum of Demand` | Units demanded on that date |
 
-3,164 rows. Days with no demand are not listed. The file is UTF-8 with a BOM; with pandas, read it with `encoding="utf-8-sig"`.
+3,164 rows (about 620–650 per DC). Not every calendar day appears, presumably days with no billed demand. The file is UTF-8 with a BOM; with pandas, read it with `encoding="utf-8-sig"`.
