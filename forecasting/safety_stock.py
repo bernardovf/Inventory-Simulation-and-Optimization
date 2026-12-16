@@ -35,6 +35,13 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+if __package__ in (None, ""):  # run as a file (python forecasting/x.py, IDE "Run"): make package imports work
+    import sys
+    from pathlib import Path as _Path
+
+    sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+    __package__ = "forecasting"
+
 from . import evaluate as ev
 from .data import REPO_ROOT, load_demand
 from .models import ALL_MODELS
