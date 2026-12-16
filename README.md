@@ -20,6 +20,6 @@ Run from the repository root. The scripts also work as plain files
 policies with stochastic lead times: (s,Q) reorder point + fixed quantity, (s,S)
 min-max, and (R,S) periodic review. Parameters are chosen from 2021 only (see the
 module docstring); pass `--params` with an edited `policy_parameters.csv` to try your
-own. Placeholder costs live in `data/inventory_costs.csv`. Outputs go to
+own. Placeholder costs live in `data/inventory_costs.csv`; opening stock (30,000 per site) in `data/initial_inventory.csv`. Outputs go to
 `results/simulation/`: `policy_simulation.csv` (Site, Product, Policy, s, Q, S, R,
 Date, Demand, Demand Met, Demand Unmet, Inventory) and `SUMMARY.md`.
