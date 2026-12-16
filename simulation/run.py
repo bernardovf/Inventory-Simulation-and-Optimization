@@ -42,15 +42,15 @@ if __package__ in (None, ""):  # run as a file: make package imports work
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     __package__ = "simulation"
 
-from forecasting.data import REPO_ROOT, load_demand
+from forecasting.data import DATA_DIR, RESULTS_DIR, load_demand
 from forecasting.run_validation import _md
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, sample_lead_times
 
 from .policies import POLICIES, Policy, simulate
 
-COSTS_CSV = REPO_ROOT / "data" / "inventory_costs.csv"
-INITIAL_INVENTORY_CSV = REPO_ROOT / "data" / "initial_inventory.csv"
-OUT_DIR = REPO_ROOT / "results" / "simulation"
+COSTS_CSV = DATA_DIR / "inventory_costs.csv"
+INITIAL_INVENTORY_CSV = DATA_DIR / "initial_inventory.csv"
+OUT_DIR = RESULTS_DIR / "simulation"
 DESIGN_YEAR = 2021
 SIM_START = "2022-01-01"
 N_DRAWS = 20_000

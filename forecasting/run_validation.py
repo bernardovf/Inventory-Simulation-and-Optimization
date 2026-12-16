@@ -18,9 +18,9 @@ if __package__ in (None, ""):  # run as a file (python forecasting/x.py, IDE "Ru
     __package__ = "forecasting"
 
 from . import evaluate as ev
-from .data import REPO_ROOT, load_demand
+from .data import RESULTS_DIR, load_demand
 
-OUT_DIR = REPO_ROOT / "results" / "forecasting"
+OUT_DIR = RESULTS_DIR / "forecasting"
 VALIDATION_START = "2022-01-01"
 SELECT_BY = "RMSE"  # point forecasts target the mean, and RMSE drives safety-stock sigma
 

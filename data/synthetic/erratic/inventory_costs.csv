@@ -1,0 +1,6 @@
+Plant,Material_Number,unit_cost,holding_cost_rate_annual,ordering_cost,stockout_cost_per_unit,is_placeholder
+W1,P1,10,0.25,250,5,True
+W2,P1,10,0.25,250,5,True
+W3,P1,10,0.25,250,5,True
+W4,P1,10,0.25,250,5,True
+W5,P1,10,0.25,250,5,True

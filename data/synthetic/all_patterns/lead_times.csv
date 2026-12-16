@@ -1,0 +1,17 @@
+Plant,Material_Number,lead_time_mean_days,lead_time_std_days,is_placeholder
+smooth,P1,7,2,True
+erratic,P1,7,2,True
+intermittent,P1,7,2,True
+lumpy,P1,7,2,True
+slow_moving,P1,7,2,True
+seasonal_weekly,P1,7,2,True
+seasonal_yearly,P1,7,2,True
+seasonal_weekly_yearly,P1,7,2,True
+trend_up,P1,7,2,True
+trend_down,P1,7,2,True
+random_walk,P1,7,2,True
+level_shift,P1,7,2,True
+level_drop,P1,7,2,True
+promo_spikes,P1,7,2,True
+new_product,P1,7,2,True
+end_of_life,P1,7,2,True

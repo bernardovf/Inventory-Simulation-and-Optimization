@@ -16,6 +16,26 @@ Run from the repository root. The scripts also work as plain files
 (`python forecasting/safety_stock.py`) from any folder. Outputs go to
 `results/forecasting/`; see its `REPORT.md`.
 
+## Synthetic demand
+
+`python -m synthetic.generate` writes seeded synthetic demand in the same format as
+`data/demand.csv` (2021-2022, daily) for 16 patterns: the four Syntetos-Boylan classes
+(smooth, erratic, intermittent, lumpy), slow-moving low volume, weekly, yearly and
+weekly + yearly seasonality, trend up, trend down, random-walk level, level shift up
+and down (structural breaks in spring 2022), promotion spikes with post-promo dips,
+new-product ramp-up and end-of-life phase-out. Each pattern gets its own folder
+`data/synthetic/<pattern>/` with five independent sites W1-W5, and
+`data/synthetic/all_patterns/` puts one draw of every pattern in a single file (pattern
+name as the site). `data/synthetic/PATTERNS.md` lists ADI and CV² per series, with the
+Syntetos-Boylan class, and plots every pattern.
+
+To run the pipeline on one of them, set `DATASET` at the top of `forecasting/data.py`,
+for example `DATASET = "synthetic/lumpy"` or `"synthetic/all_patterns"` (or set the
+environment variable `DEMAND_DATASET`). Every script then reads that folder's
+`demand.csv`, `lead_times.csv`, `inventory_costs.csv` and `initial_inventory.csv` and
+writes to `results/synthetic/<pattern>/` so the real results are kept. With
+`all_patterns`, `SITES` in the MIP CONFIG takes pattern names, e.g. `["lumpy", "new_product"]`.
+
 ## Inventory policy simulation
 
 `python -m simulation.run` replays 2022 daily demand at each site through three

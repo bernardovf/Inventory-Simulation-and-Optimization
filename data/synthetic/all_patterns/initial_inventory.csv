@@ -1,0 +1,17 @@
+Plant,Material_Number,initial_inventory
+smooth,P1,29738
+erratic,P1,22903
+intermittent,P1,832
+lumpy,P1,12135
+slow_moving,P1,18
+seasonal_weekly,P1,24505
+seasonal_yearly,P1,37174
+seasonal_weekly_yearly,P1,17480
+trend_up,P1,24128
+trend_down,P1,28508
+random_walk,P1,23762
+level_shift,P1,18102
+level_drop,P1,31542
+promo_spikes,P1,18545
+new_product,P1,19501
+end_of_life,P1,15724
