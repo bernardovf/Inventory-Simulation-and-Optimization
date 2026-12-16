@@ -1,0 +1,17 @@
+series,best_model,daily_RMSE,daily_WAPE,lead_RMSE,lead_WAPE,lead_bias_pct,lead_error_std,best_baseline,baseline_daily_RMSE,baseline_lead_RMSE,lead_RMSE_improvement
+end_of_life/P1,moving_average,116.8736,0.9351,371.1299,0.4651,0.2457,343.9143,seasonal_naive,153.6906,410.8577,0.0967
+erratic/P1,train_mean,954.248,0.7228,2643.367,0.3256,0.023,2643.2513,train_mean,954.248,2643.367,0.0
+intermittent/P1,train_mean,58.8236,1.4655,152.4281,0.5045,-0.021,152.5601,train_mean,58.8236,152.4281,0.0
+level_drop/P1,seasonal_naive,231.7981,0.2984,643.5473,0.1177,0.0192,640.3117,seasonal_naive,231.7981,643.5473,0.0
+level_shift/P1,seasonal_naive,381.2008,0.2936,1162.068,0.13,-0.0113,1161.0133,seasonal_naive,381.2008,1162.068,0.0
+lumpy/P1,train_mean,915.2872,1.5732,2359.9391,0.7463,0.1749,2319.5223,train_mean,915.2872,2359.9391,0.0
+new_product/P1,seasonal_moving_average,425.3509,0.3438,1125.5709,0.1291,-0.0057,1126.4339,seasonal_naive,522.7887,1501.5653,0.2504
+promo_spikes/P1,train_mean,691.6631,0.5555,3486.8797,0.4606,-0.0854,3464.2369,train_mean,691.6631,3486.8797,0.0
+random_walk/P1,croston_sba,138.7889,0.1752,439.6427,0.0797,-0.0162,434.8006,seasonal_naive,193.146,511.5749,0.1406
+seasonal_weekly/P1,train_mean,347.4345,0.3474,447.9894,0.0627,0.0142,441.0826,train_mean,347.4345,447.9894,0.0
+seasonal_weekly_yearly/P1,ses_weekday_profile,163.8716,0.1599,599.108,0.0916,0.0053,599.2846,seasonal_naive,214.9237,604.4076,0.0088
+seasonal_yearly/P1,combination,209.6176,0.1843,748.4861,0.1024,0.0005,749.5254,seasonal_naive,274.9032,772.4767,0.0311
+slow_moving/P1,train_mean,0.6597,1.39,1.7383,0.4925,0.1803,1.6587,train_mean,0.6597,1.7383,0.0
+smooth/P1,train_mean,249.0969,0.1992,612.3824,0.0715,-0.0119,607.4787,train_mean,249.0969,612.3824,0.0
+trend_down/P1,gradient_boosting,171.1407,0.2065,476.4122,0.0862,0.0451,430.937,seasonal_naive,242.296,590.682,0.1935
+trend_up/P1,moving_average,305.4234,0.2093,766.9573,0.0751,-0.0183,753.7372,seasonal_naive,417.3294,948.5264,0.1914
