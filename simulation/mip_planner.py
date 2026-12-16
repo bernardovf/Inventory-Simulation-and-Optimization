@@ -109,7 +109,7 @@ ROLLING_TIME_LIMIT = 10      # seconds per daily MIP in "rolling" mode
 SOLVER = "highs"             # "highs" (free, bundled) or "gurobi" (needs gurobipy and a licence or Gurobi Cloud)
 # Gurobi Cloud credentials are NOT written here, so they never get committed. Either set the
 # environment variables GUROBI_CLOUD_ACCESS_ID, GUROBI_CLOUD_SECRET_KEY and GUROBI_CLOUD_POOL,
-# or create gurobi_cloud.json in the repository root (it is in .gitignore):
+# or create gurobi_cloud.json in the repository root (it is in .gitignore; gurobi_cloud.json.txt also works):
 #     {"CloudAccessID": "...", "CloudSecretKey": "...", "CloudPool": "...", "CSTLSInsecure": 0}
 # With neither, SOLVER = "gurobi" uses your local Gurobi licence.
 GUROBI_CLOUD_FILE = REPO_ROOT / "gurobi_cloud.json"
@@ -119,16 +119,39 @@ _SOLVER = SOLVER
 _GUROBI_ENV = None
 
 
+def find_gurobi_cloud_file() -> Path | None:
+    """gurobi_cloud.json in the repository root; also accepts gurobi_cloud.json.txt and
+    gurobi_cloud.txt (Windows Notepad adds .txt and hides it)."""
+    for name in (GUROBI_CLOUD_FILE.name, GUROBI_CLOUD_FILE.name + ".txt", GUROBI_CLOUD_FILE.stem + ".txt"):
+        path = GUROBI_CLOUD_FILE.with_name(name)
+        if path.is_file():
+            return path
+    return None
+
+
 def gurobi_cloud_params() -> dict:
     """Gurobi Cloud parameters from the environment or gurobi_cloud.json ({} = local licence)."""
     env = {k: os.environ.get(v) for k, v in (("CloudAccessID", "GUROBI_CLOUD_ACCESS_ID"),
                                              ("CloudSecretKey", "GUROBI_CLOUD_SECRET_KEY"),
                                              ("CloudPool", "GUROBI_CLOUD_POOL"))}
     if env["CloudAccessID"] and env["CloudSecretKey"]:
+        print("--- Gurobi Cloud credentials: from environment variables", flush=True)
         return {k: v for k, v in env.items() if v} | {"CSTLSInsecure": int(os.environ.get("GUROBI_CLOUD_TLS_INSECURE", 0))}
-    if GUROBI_CLOUD_FILE.exists():
-        return json.loads(GUROBI_CLOUD_FILE.read_text())
-    return {}
+    path = find_gurobi_cloud_file()
+    if path is None:
+        print(f"--- Gurobi Cloud credentials: none found (no environment variables, no {GUROBI_CLOUD_FILE}"
+              " or .json.txt), using the local Gurobi licence", flush=True)
+        return {}
+    try:
+        params = json.loads(path.read_text(encoding="utf-8-sig"))  # utf-8-sig: Notepad may add a BOM
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"{path} is not valid JSON ({e}). It should look like "
+                         '{"CloudAccessID": "...", "CloudSecretKey": "...", "CloudPool": "...", "CSTLSInsecure": 0}')
+    missing = [k for k in ("CloudAccessID", "CloudSecretKey") if not params.get(k)]
+    if missing:
+        raise SystemExit(f"{path} is missing {missing}")
+    print(f"--- Gurobi Cloud credentials: from {path}", flush=True)
+    return params
 
 
 def gurobi_env():
