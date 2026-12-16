@@ -85,6 +85,25 @@ Tuned values are in [`model_params.csv`](model_params.csv).
 
 ![7-day shortfall distribution](lead_time_error_distribution.png)
 
+## Safety stock
+
+`python -m forecasting.safety_stock` turns the `combination` model's 2022 errors and
+the lead times in [`data/lead_times.csv`](../../data/lead_times.csv) into a safety stock
+and reorder point per site. Results are in [`SAFETY_STOCK.md`](SAFETY_STOCK.md) and
+[`safety_stock.csv`](safety_stock.csv) (90/95/98/99% cycle service levels).
+**The lead times are placeholders (7 ± 2 days) until real values are supplied.**
+
+* **Normal formula:** `SS = z·sqrt(L·σ_e² + f²·σ_L²)`, where σ_e is the one-day-ahead error σ
+  and f is the current daily forecast.
+* **Empirical (recommended):** Monte Carlo over lead time ~ Gamma(mean, std), rounded
+  to days, and over 2022 forecast origins. The shortfall is actual demand over the
+  drawn lead time minus the forecast over the mean lead time. SS is its p-quantile.
+* **Reorder point** = forecast over the mean lead time (as of 2022-11-08) + empirical SS.
+
+At 95% with the placeholder lead times, the normal formula's safety stock would have
+stocked out in 6–9% of 2022 cycles instead of 5%. The empirical SS is 4–55% larger
+(largest at W1, which has the heaviest demand spikes).
+
 ## Caveats
 
 * Days with no row are treated as zero demand. The panel ends 2022-11-08, the last
@@ -93,7 +112,9 @@ Tuned values are in [`model_params.csv`](model_params.csv).
 * "Best model per site" in [`best_model_per_site.csv`](best_model_per_site.csv) is
   chosen on the validation year itself, so its scores are optimistic. The
   `combination` numbers are the honest out-of-sample estimate.
-* The 7-day horizon stands in for lead time. Use `forecasts_2022_h1.csv` or re-run
+* The empirical safety stock rests on one year (about 310 origins) of errors, so the
+  98–99% quantiles are driven by a handful of spikes. Treat them as rough.
+* The 7-day horizon stands in for lead time in the accuracy tables. Use `forecasts_2022_h1.csv` or re-run
   with another horizon if the real lead time differs.
 
 ## Files
@@ -108,3 +129,4 @@ Tuned values are in [`model_params.csv`](model_params.csv).
 | `forecasts_2022_h1.csv` | every one-day-ahead 2022 forecast with actuals |
 | `forecasts_2022_7day_totals.csv` | every 7-day total forecast with actuals and error |
 | `model_params.csv` | tuned parameters |
+| `SAFETY_STOCK.md`, `safety_stock.csv` | safety stock and reorder point per site and service level |

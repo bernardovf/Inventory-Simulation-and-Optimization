@@ -57,3 +57,27 @@ def test_lead_time_totals_only_full_windows(toy):
     assert len(tot) == len(toy[toy.index >= "2021-11-01"]) - 6
     first = tot.iloc[0]
     assert first.actual == pytest.approx(toy["2021-11-01":"2021-11-07"].sum())
+
+
+def test_lead_time_sampling_matches_moments():
+    from forecasting.safety_stock import sample_lead_times
+
+    rng = np.random.default_rng(1)
+    L = sample_lead_times(10, 3, 200_000, rng)
+    assert L.min() >= 1 and L.dtype.kind == "i"
+    assert L.mean() == pytest.approx(10, abs=0.05)
+    assert L.std() == pytest.approx(3, abs=0.1)
+    assert (sample_lead_times(7, 0, 5, rng) == 7).all()
+
+
+def test_safety_stock_grows_with_lead_time_variability():
+    from forecasting.safety_stock import safety_stock_for_series
+
+    y = load_demand()["W5/P1"]
+    fixed = safety_stock_for_series(y, 7, 0, "ses", (0.95,), np.random.default_rng(0)).iloc[0]
+    var = safety_stock_for_series(y, 7, 3, "ses", (0.95,), np.random.default_rng(0)).iloc[0]
+    z = 1.6448536
+    assert fixed.safety_stock_normal == pytest.approx(z * np.sqrt(7) * fixed.daily_error_std)
+    assert var.safety_stock_normal > fixed.safety_stock_normal
+    assert var.safety_stock_empirical > fixed.safety_stock_empirical
+    assert var.reorder_point == pytest.approx(var.lead_time_demand_forecast + var.safety_stock_empirical)
