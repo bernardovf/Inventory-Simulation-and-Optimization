@@ -60,3 +60,35 @@ def test_output_columns_and_blank_parameters(tmp_path):
     # replaying the written parameters reproduces the run
     _, again = main(["--out", str(tmp_path / "b"), "--params", str(tmp_path / "policy_parameters.csv")])
     assert np.allclose(again.total_cost, summ.total_cost)
+
+
+def test_planning_mip_orders_for_lead_time_gap():
+    from simulation.mip_planner import plan_order
+    from simulation.run import load_costs
+
+    cost = load_costs().iloc[0]
+    f = np.full(20, 1000.0)
+    # 2,000 on hand, nothing in transit, L = 3: only an order placed today arrives by day 3
+    qty, _ = plan_order(f, 2000.0, np.zeros(20), 3, cost, 0.0, 0.0, 10)
+    assert qty > 0
+    # plenty on hand: no order today
+    qty, _ = plan_order(f, 30000.0, np.zeros(20), 3, cost, 0.0, 0.0, 10)
+    assert qty == 0
+    # in-transit stock counts: 3,000 on hand + 20,000 arriving tomorrow covers the horizon
+    arr = np.zeros(20)
+    arr[0] = 20000
+    qty, _ = plan_order(f, 3000.0, arr, 3, cost, 0.0, 0.0, 10)
+    assert qty == 0
+
+
+def test_rolling_forecast_has_no_lookahead():
+    from forecasting.data import load_demand
+    from simulation.mip_planner import rolling_forecasts
+
+    y = load_demand()["W1/P1"]
+    F = rolling_forecasts(y, 7)
+    y2 = y.copy()
+    y2.loc["2022-03-01":] *= 3  # change the future after 28 Feb
+    F2 = rolling_forecasts(y2, 7)
+    cut = (pd.Timestamp("2022-02-28") - pd.Timestamp("2022-01-01")).days  # row made at end of 28 Feb
+    assert np.allclose(F[: cut + 1], F2[: cut + 1]) and not np.allclose(F[cut + 1 :], F2[cut + 1 :])
