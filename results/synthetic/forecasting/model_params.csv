@@ -1,0 +1,193 @@
+series,model,params
+end_of_life/P1,naive,
+end_of_life/P1,seasonal_naive,
+end_of_life/P1,train_mean,mean=823.86
+end_of_life/P1,moving_average,window=28
+end_of_life/P1,seasonal_moving_average,weeks=8
+end_of_life/P1,ses,alpha=0.07
+end_of_life/P1,ses_weekday_profile,alpha=0.07
+end_of_life/P1,holt_winters,"alpha=0.07, gamma=0.01"
+end_of_life/P1,croston_sba,alpha=0.06
+end_of_life/P1,tsb,"alpha=0.06, beta=0.02"
+end_of_life/P1,gradient_boosting,train_rows=1876
+end_of_life/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+erratic/P1,naive,
+erratic/P1,seasonal_naive,
+erratic/P1,train_mean,mean=898.89
+erratic/P1,moving_average,window=91
+erratic/P1,seasonal_moving_average,weeks=12
+erratic/P1,ses,alpha=0.01
+erratic/P1,ses_weekday_profile,alpha=0.01
+erratic/P1,holt_winters,"alpha=0.01, gamma=0.1"
+erratic/P1,croston_sba,alpha=0.02
+erratic/P1,tsb,"alpha=0.02, beta=0.02"
+erratic/P1,gradient_boosting,train_rows=1876
+erratic/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+intermittent/P1,naive,
+intermittent/P1,seasonal_naive,
+intermittent/P1,train_mean,mean=32.9616
+intermittent/P1,moving_average,window=91
+intermittent/P1,seasonal_moving_average,weeks=12
+intermittent/P1,ses,alpha=0.02
+intermittent/P1,ses_weekday_profile,alpha=0.02
+intermittent/P1,holt_winters,"alpha=0.01, gamma=0.05"
+intermittent/P1,croston_sba,alpha=0.08
+intermittent/P1,tsb,"alpha=0.14, beta=0.02"
+intermittent/P1,gradient_boosting,train_rows=1876
+intermittent/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+level_drop/P1,naive,
+level_drop/P1,seasonal_naive,
+level_drop/P1,train_mean,mean=992.249
+level_drop/P1,moving_average,window=91
+level_drop/P1,seasonal_moving_average,weeks=12
+level_drop/P1,ses,alpha=0.01
+level_drop/P1,ses_weekday_profile,alpha=0.01
+level_drop/P1,holt_winters,"alpha=0.01, gamma=0.02"
+level_drop/P1,croston_sba,alpha=0.02
+level_drop/P1,tsb,"alpha=0.02, beta=0.02"
+level_drop/P1,gradient_boosting,train_rows=1876
+level_drop/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+level_shift/P1,naive,
+level_shift/P1,seasonal_naive,
+level_shift/P1,train_mean,mean=602.797
+level_shift/P1,moving_average,window=91
+level_shift/P1,seasonal_moving_average,weeks=12
+level_shift/P1,ses,alpha=0.01
+level_shift/P1,ses_weekday_profile,alpha=0.01
+level_shift/P1,holt_winters,"alpha=0.01, gamma=0.05"
+level_shift/P1,croston_sba,alpha=0.02
+level_shift/P1,tsb,"alpha=0.02, beta=0.02"
+level_shift/P1,gradient_boosting,train_rows=1876
+level_shift/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+lumpy/P1,naive,
+lumpy/P1,seasonal_naive,
+lumpy/P1,train_mean,mean=433.471
+lumpy/P1,moving_average,window=91
+lumpy/P1,seasonal_moving_average,weeks=8
+lumpy/P1,ses,alpha=0.02
+lumpy/P1,ses_weekday_profile,alpha=0.01
+lumpy/P1,holt_winters,"alpha=0.02, gamma=0"
+lumpy/P1,croston_sba,alpha=0.06
+lumpy/P1,tsb,"alpha=0.02, beta=0.06"
+lumpy/P1,gradient_boosting,train_rows=1876
+lumpy/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+new_product/P1,naive,
+new_product/P1,seasonal_naive,
+new_product/P1,train_mean,mean=278.307
+new_product/P1,moving_average,window=14
+new_product/P1,seasonal_moving_average,weeks=3
+new_product/P1,ses,alpha=0.12
+new_product/P1,ses_weekday_profile,alpha=0.12
+new_product/P1,holt_winters,"alpha=0.12, gamma=0.02"
+new_product/P1,croston_sba,alpha=0.12
+new_product/P1,tsb,"alpha=0.14, beta=0.26"
+new_product/P1,gradient_boosting,train_rows=1876
+new_product/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+promo_spikes/P1,naive,
+promo_spikes/P1,seasonal_naive,
+promo_spikes/P1,train_mean,mean=668.436
+promo_spikes/P1,moving_average,window=7
+promo_spikes/P1,seasonal_moving_average,weeks=12
+promo_spikes/P1,ses,alpha=0.5
+promo_spikes/P1,ses_weekday_profile,alpha=0.5
+promo_spikes/P1,holt_winters,"alpha=0.3, gamma=0.05"
+promo_spikes/P1,croston_sba,alpha=0.5
+promo_spikes/P1,tsb,"alpha=0.38, beta=0.02"
+promo_spikes/P1,gradient_boosting,train_rows=1876
+promo_spikes/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+random_walk/P1,naive,
+random_walk/P1,seasonal_naive,
+random_walk/P1,train_mean,mean=1231
+random_walk/P1,moving_average,window=14
+random_walk/P1,seasonal_moving_average,weeks=12
+random_walk/P1,ses,alpha=0.16
+random_walk/P1,ses_weekday_profile,alpha=0.16
+random_walk/P1,holt_winters,"alpha=0.16, gamma=0.02"
+random_walk/P1,croston_sba,alpha=0.1
+random_walk/P1,tsb,"alpha=0.14, beta=0.02"
+random_walk/P1,gradient_boosting,train_rows=1876
+random_walk/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+seasonal_weekly/P1,naive,
+seasonal_weekly/P1,seasonal_naive,
+seasonal_weekly/P1,train_mean,mean=832.542
+seasonal_weekly/P1,moving_average,window=91
+seasonal_weekly/P1,seasonal_moving_average,weeks=12
+seasonal_weekly/P1,ses,alpha=0.01
+seasonal_weekly/P1,ses_weekday_profile,alpha=0.01
+seasonal_weekly/P1,holt_winters,"alpha=0.01, gamma=0.01"
+seasonal_weekly/P1,croston_sba,alpha=0.02
+seasonal_weekly/P1,tsb,"alpha=0.02, beta=0.02"
+seasonal_weekly/P1,gradient_boosting,train_rows=1876
+seasonal_weekly/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+seasonal_weekly_yearly/P1,naive,
+seasonal_weekly_yearly/P1,seasonal_naive,
+seasonal_weekly_yearly/P1,train_mean,mean=745.003
+seasonal_weekly_yearly/P1,moving_average,window=14
+seasonal_weekly_yearly/P1,seasonal_moving_average,weeks=2
+seasonal_weekly_yearly/P1,ses,alpha=0.07
+seasonal_weekly_yearly/P1,ses_weekday_profile,alpha=0.13
+seasonal_weekly_yearly/P1,holt_winters,"alpha=0.1, gamma=0.2"
+seasonal_weekly_yearly/P1,croston_sba,alpha=0.06
+seasonal_weekly_yearly/P1,tsb,"alpha=0.06, beta=0.02"
+seasonal_weekly_yearly/P1,gradient_boosting,train_rows=1876
+seasonal_weekly_yearly/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+seasonal_yearly/P1,naive,
+seasonal_yearly/P1,seasonal_naive,
+seasonal_yearly/P1,train_mean,mean=810.523
+seasonal_yearly/P1,moving_average,window=14
+seasonal_yearly/P1,seasonal_moving_average,weeks=2
+seasonal_yearly/P1,ses,alpha=0.15
+seasonal_yearly/P1,ses_weekday_profile,alpha=0.16
+seasonal_yearly/P1,holt_winters,"alpha=0.14, gamma=0.1"
+seasonal_yearly/P1,croston_sba,alpha=0.12
+seasonal_yearly/P1,tsb,"alpha=0.14, beta=0.02"
+seasonal_yearly/P1,gradient_boosting,train_rows=1876
+seasonal_yearly/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+slow_moving/P1,naive,
+slow_moving/P1,seasonal_naive,
+slow_moving/P1,train_mean,mean=0.493151
+slow_moving/P1,moving_average,window=91
+slow_moving/P1,seasonal_moving_average,weeks=12
+slow_moving/P1,ses,alpha=0.02
+slow_moving/P1,ses_weekday_profile,alpha=0.02
+slow_moving/P1,holt_winters,"alpha=0.01, gamma=0.05"
+slow_moving/P1,croston_sba,alpha=0.06
+slow_moving/P1,tsb,"alpha=0.02, beta=0.02"
+slow_moving/P1,gradient_boosting,train_rows=1876
+slow_moving/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+smooth/P1,naive,
+smooth/P1,seasonal_naive,
+smooth/P1,train_mean,mean=996.359
+smooth/P1,moving_average,window=91
+smooth/P1,seasonal_moving_average,weeks=12
+smooth/P1,ses,alpha=0.01
+smooth/P1,ses_weekday_profile,alpha=0.01
+smooth/P1,holt_winters,"alpha=0.01, gamma=0.02"
+smooth/P1,croston_sba,alpha=0.02
+smooth/P1,tsb,"alpha=0.02, beta=0.02"
+smooth/P1,gradient_boosting,train_rows=1876
+smooth/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+trend_down/P1,naive,
+trend_down/P1,seasonal_naive,
+trend_down/P1,train_mean,mean=1174.98
+trend_down/P1,moving_average,window=28
+trend_down/P1,seasonal_moving_average,weeks=12
+trend_down/P1,ses,alpha=0.04
+trend_down/P1,ses_weekday_profile,alpha=0.04
+trend_down/P1,holt_winters,"alpha=0.04, gamma=0.01"
+trend_down/P1,croston_sba,alpha=0.04
+trend_down/P1,tsb,"alpha=0.06, beta=0.02"
+trend_down/P1,gradient_boosting,train_rows=1876
+trend_down/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average
+trend_up/P1,naive,
+trend_up/P1,seasonal_naive,
+trend_up/P1,train_mean,mean=636.318
+trend_up/P1,moving_average,window=28
+trend_up/P1,seasonal_moving_average,weeks=12
+trend_up/P1,ses,alpha=0.05
+trend_up/P1,ses_weekday_profile,alpha=0.05
+trend_up/P1,holt_winters,"alpha=0.05, gamma=0.02"
+trend_up/P1,croston_sba,alpha=0.04
+trend_up/P1,tsb,"alpha=0.06, beta=0.02"
+trend_up/P1,gradient_boosting,train_rows=1876
+trend_up/P1,combination,members=ses+holt_winters+tsb+seasonal_moving_average

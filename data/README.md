@@ -19,3 +19,9 @@ Replenishment lead time per plant/item, in days: `lead_time_mean_days` and
 `lead_time_std_days`. **The current values (7 ± 2 days everywhere) are placeholders**
 (`is_placeholder=true`). Replace them with real figures and set the flag to `false`,
 then re-run `python -m forecasting.safety_stock`.
+
+## `synthetic/`
+
+Synthetic demand in the same format, product `P1` with one site per demand pattern
+(16 sites); see `synthetic/PATTERNS.md` and `python -m synthetic.generate`. Select it with
+`DATASET = "synthetic"` in `forecasting/data.py`.

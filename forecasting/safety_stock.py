@@ -43,11 +43,11 @@ if __package__ in (None, ""):  # run as a file (python forecasting/x.py, IDE "Ru
     __package__ = "forecasting"
 
 from . import evaluate as ev
-from .data import REPO_ROOT, load_demand
+from .data import DATA_DIR, load_demand
 from .models import ALL_MODELS
 from .run_validation import OUT_DIR, VALIDATION_START, _md
 
-LEAD_TIMES_CSV = REPO_ROOT / "data" / "lead_times.csv"
+LEAD_TIMES_CSV = DATA_DIR / "lead_times.csv"
 DEFAULT_MODEL = "combination"
 SERVICE_LEVELS = (0.90, 0.95, 0.98, 0.99)
 N_DRAWS = 20_000
