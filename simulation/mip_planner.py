@@ -1,7 +1,8 @@
 """Free-form ordering with a MIP per site: no (s,Q)/(s,S)/(R,S) rule, the model decides.
 
     python -m simulation.mip_planner                       # both modes below
-    python -m simulation.mip_planner --mode "whole year"   # one MIP per site over all of 2022
+    python -m simulation.mip_planner --mode whole-year     # one MIP per site over all of 2022 (~5 min)
+    python -m simulation.mip_planner --mode whole-year --sites W1 --whole-year-time-limit 60 --out results/mip_w1
     python -m simulation.mip_planner --mode rolling --horizon 42 --no-safety-stock
 
 Two ways to use the same lot-sizing MIP:
@@ -221,7 +222,7 @@ def main(argv=None):
     ap.add_argument("--ss-penalty", type=float, help="cost per unit-day below safety stock (default: the lost-sales cost)")
     ap.add_argument("--no-safety-stock", action="store_true", help="only run the variant without a safety-stock floor")
     ap.add_argument("--time-limit", type=float, default=10, help="seconds per daily MIP (rolling)")
-    ap.add_argument("--mode", choices=["rolling", "whole year", "both"], default="both")
+    ap.add_argument("--mode", choices=["rolling", "whole-year", "whole year", "both"], default="both", help="whole-year: only the one-shot MIP over all of 2022")
     ap.add_argument("--whole-year-time-limit", type=float, default=300, help="seconds per whole-year MIP (default 300)")
     ap.add_argument("--whole-year-gap", type=float, default=0.005, help="relative optimality gap for the whole-year MIP")
     ap.add_argument("--workers", type=int, default=3, help="parallel whole-year MIP solves")
@@ -236,7 +237,7 @@ def main(argv=None):
     panel = load_demand()
     lt, costs, init_all = load_lead_times(args.lead_times), load_costs(args.costs), load_initial_inventory(args.initial_inventory)
     sim = panel.loc[SIM_START:]
-    modes = ["rolling", "whole year"] if args.mode == "both" else [args.mode]
+    modes = ["rolling", "whole year"] if args.mode == "both" else [args.mode.replace("-", " ")]
     variants = [(m, use_ss) for m in modes for use_ss in ([False] if args.no_safety_stock else [False, True])]
     label = lambda m, use_ss: ("MIP" if m == "rolling" else "MIP whole year") + (" + safety stock" if use_ss else "")  # noqa: E731
 

@@ -8,6 +8,7 @@ python -m forecasting.run_validation   # forecast models: train 2021, validate 2
 python -m forecasting.safety_stock     # safety stock + reorder points (edit data/lead_times.csv first)
 python -m simulation.run               # (s,Q), (s,S), (R,S) policies replayed over 2022 (costs: data/inventory_costs.csv)
 python -m simulation.mip_planner       # free-form ordering MIP, whole-year and rolling, vs the policies (~20 min)
+python -m simulation.mip_planner --mode whole-year   # only the one-shot whole-year MIP (~5 min)
 python -m pytest -q tests
 ```
 
