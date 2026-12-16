@@ -92,3 +92,15 @@ def test_rolling_forecast_has_no_lookahead():
     F2 = rolling_forecasts(y2, 7)
     cut = (pd.Timestamp("2022-02-28") - pd.Timestamp("2022-01-01")).days  # row made at end of 28 Feb
     assert np.allclose(F[: cut + 1], F2[: cut + 1]) and not np.allclose(F[cut + 1 :], F2[cut + 1 :])
+
+
+def test_whole_year_forecast_uses_2021_only_and_fixed_orders_replay():
+    from forecasting.data import load_demand
+    from simulation.mip_planner import forecast_from_origin, replay_fixed_orders
+
+    y = load_demand()["W1/P1"]
+    y2 = y.copy()
+    y2.loc["2022-01-01":] *= 3
+    assert np.allclose(forecast_from_origin(y, 300), forecast_from_origin(y2, 300))
+    r = replay_fixed_orders(np.array([5.0, 5, 5, 5]), np.array([10.0, 0, 0, 0]), np.array([2, 2, 2, 2]), 8)
+    assert r.inventory.tolist() == [3, 0, 5, 0] and r.unmet.tolist() == [0, 2, 0, 0]

@@ -7,7 +7,7 @@ pip install -r requirements.txt
 python -m forecasting.run_validation   # forecast models: train 2021, validate 2022
 python -m forecasting.safety_stock     # safety stock + reorder points (edit data/lead_times.csv first)
 python -m simulation.run               # (s,Q), (s,S), (R,S) policies replayed over 2022 (costs: data/inventory_costs.csv)
-python -m simulation.mip_planner       # free-form daily ordering MIP (rolling horizon) vs the policies (~10 min)
+python -m simulation.mip_planner       # free-form ordering MIP, whole-year and rolling, vs the policies (~20 min)
 python -m pytest -q tests
 ```
 
@@ -25,8 +25,9 @@ own. Placeholder costs live in `data/inventory_costs.csv`; opening stock (30,000
 `results/simulation/`: `policy_simulation.csv` (Site, Product, Policy, s, Q, S, R,
 Date, Demand, Demand Met, Demand Unmet, Inventory) and `SUMMARY.md`.
 
-`python -m simulation.mip_planner` drops the fixed policies: every day a lot-sizing
-MIP plans orders for the next 28 days from that day's forecast and the average lead
+`python -m simulation.mip_planner` drops the fixed policies. "MIP whole year" solves one
+lot-sizing MIP per site over all of 2022 with the forecast made on 31 Dec 2021 and
+executes that order plan unchanged. "MIP" (rolling) re-plans daily: every day the MIP plans orders for the next 28 days from that day's forecast and the average lead
 time (holding, fixed ordering and lost-sales costs, optional safety-stock floor), and
 only today's order is placed. The orders are replayed against actual 2022 demand with
 the same random lead times as the policies. Outputs: `mip_simulation.csv` (same
