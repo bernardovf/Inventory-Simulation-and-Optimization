@@ -121,6 +121,7 @@ stocked out in 6–9% of 2022 cycles instead of 5%. The empirical SS is 4–55% 
 
 | file | content |
 |---|---|
+| `demand_forecast_full_horizon.csv` | Site, Product, Date, Demand, Forecast for 2021-01-01 to 2022-11-08. Forecast = Demand in 2021 (training); one-day-ahead `combination` forecast from 2022 on |
 | `TABLES.md` | generated metric tables for all models and sites |
 | `metrics_daily_h1.csv` | one-day-ahead MAE, RMSE, WAPE, bias, MASE per site × model |
 | `metrics_7day_lead_time.csv` | same for 7-day totals, plus error σ |

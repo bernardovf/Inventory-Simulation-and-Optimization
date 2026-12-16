@@ -150,6 +150,29 @@ def plot_lead_errors(totals: pd.DataFrame, best: pd.DataFrame, path: Path):
     plt.close(fig)
 
 
+RECOMMENDED_MODEL = "combination"
+
+
+def full_horizon_table(panel: pd.DataFrame, fcs: pd.DataFrame, model: str = RECOMMENDED_MODEL) -> pd.DataFrame:
+    """Site, Product, Date, Demand, Forecast over the whole history.
+
+    Training period (before VALIDATION_START): Forecast = Demand. Validation period:
+    the model's one-day-ahead forecast (made with actuals up to the previous day).
+    """
+    long = panel.rename_axis(index="Date", columns="series").stack().rename("Demand").reset_index()
+    long[["Site", "Product"]] = long.series.str.split("/", expand=True)
+    f = fcs[(fcs.model == model) & (fcs.h == 1)].set_index(["series", "target_date"]).forecast
+    key = pd.MultiIndex.from_arrays([long.series, long.Date])
+    long["Forecast"] = f.reindex(key).to_numpy()
+    train = long.Date < pd.Timestamp(VALIDATION_START)
+    long.loc[train, "Forecast"] = long.loc[train, "Demand"]
+    assert long.Forecast.notna().all()
+    long = long.sort_values(["Site", "Product", "Date"])[["Site", "Product", "Date", "Demand", "Forecast"]]
+    long["Date"] = long.Date.dt.strftime("%Y-%m-%d")
+    long["Demand"] = long.Demand.round().astype(int)
+    return long.round({"Forecast": 1}).reset_index(drop=True)
+
+
 def _md(df: pd.DataFrame, fmt: str = "{:,.0f}") -> str:
     cols = list(df.columns)
     out = ["| " + " | ".join(map(str, cols)) + " |", "|" + "|".join("---" if i == 0 else "---:" for i in range(len(cols))) + "|"]
@@ -218,6 +241,7 @@ def main(argv=None):
     r(best).to_csv(args.out / "best_model_per_site.csv", index=False)
     fcs[fcs.h == 1].drop(columns="h").round({"forecast": 2}).to_csv(args.out / "forecasts_2022_h1.csv", index=False)
     totals.round({"forecast": 2, "error": 2}).to_csv(args.out / "forecasts_2022_7day_totals.csv", index=False)
+    full_horizon_table(panel, fcs).to_csv(args.out / "demand_forecast_full_horizon.csv", index=False)
     write_tables(daily, lead, quant, best, args.out / "TABLES.md")
     if not args.no_plots:
         plot_weekly(fcs, best, args.out / "weekly_actual_vs_forecast.png")
