@@ -1,241 +1,49 @@
-pattern,family,site,period,mean_daily,ADI,CV2,SB_class
-smooth,Syntetos-Boylan,W1,2021-2022,990.092,1.0,0.062,smooth
-smooth,Syntetos-Boylan,W1,2021,987.647,1.0,0.061,smooth
-smooth,Syntetos-Boylan,W1,2022,992.537,1.0,0.062,smooth
-smooth,Syntetos-Boylan,W2,2021-2022,607.995,1.0,0.057,smooth
-smooth,Syntetos-Boylan,W2,2021,616.244,1.0,0.057,smooth
-smooth,Syntetos-Boylan,W2,2022,599.745,1.0,0.057,smooth
-smooth,Syntetos-Boylan,W3,2021-2022,1217.842,1.0,0.06,smooth
-smooth,Syntetos-Boylan,W3,2021,1233.153,1.0,0.058,smooth
-smooth,Syntetos-Boylan,W3,2022,1202.532,1.0,0.061,smooth
-smooth,Syntetos-Boylan,W4,2021-2022,805.111,1.0,0.061,smooth
-smooth,Syntetos-Boylan,W4,2021,808.0,1.0,0.059,smooth
-smooth,Syntetos-Boylan,W4,2022,802.222,1.0,0.062,smooth
-smooth,Syntetos-Boylan,W5,2021-2022,999.136,1.0,0.061,smooth
-smooth,Syntetos-Boylan,W5,2021,994.781,1.0,0.06,smooth
-smooth,Syntetos-Boylan,W5,2022,1003.49,1.0,0.061,smooth
-erratic,Syntetos-Boylan,W1,2021-2022,787.699,1.074,0.911,erratic
-erratic,Syntetos-Boylan,W1,2021,721.047,1.08,0.972,erratic
-erratic,Syntetos-Boylan,W1,2022,854.351,1.067,0.846,erratic
-erratic,Syntetos-Boylan,W2,2021-2022,1136.133,1.043,1.151,erratic
-erratic,Syntetos-Boylan,W2,2021,1154.537,1.043,1.324,erratic
-erratic,Syntetos-Boylan,W2,2022,1117.729,1.043,0.965,erratic
-erratic,Syntetos-Boylan,W3,2021-2022,1140.584,1.061,1.204,erratic
-erratic,Syntetos-Boylan,W3,2021,1091.392,1.064,0.784,erratic
-erratic,Syntetos-Boylan,W3,2022,1189.775,1.058,1.553,erratic
-erratic,Syntetos-Boylan,W4,2021-2022,860.925,1.052,1.54,erratic
-erratic,Syntetos-Boylan,W4,2021,854.312,1.037,1.934,erratic
-erratic,Syntetos-Boylan,W4,2022,867.537,1.067,1.166,erratic
-erratic,Syntetos-Boylan,W5,2021-2022,947.692,1.043,1.711,erratic
-erratic,Syntetos-Boylan,W5,2021,880.715,1.052,2.119,erratic
-erratic,Syntetos-Boylan,W5,2022,1014.668,1.034,1.379,erratic
-intermittent,Syntetos-Boylan,W1,2021-2022,33.595,3.476,0.141,intermittent
-intermittent,Syntetos-Boylan,W1,2021,31.4,3.544,0.142,intermittent
-intermittent,Syntetos-Boylan,W1,2022,35.789,3.411,0.137,intermittent
-intermittent,Syntetos-Boylan,W2,2021-2022,23.048,3.51,0.131,intermittent
-intermittent,Syntetos-Boylan,W2,2021,22.775,3.476,0.133,intermittent
-intermittent,Syntetos-Boylan,W2,2022,23.321,3.544,0.128,intermittent
-intermittent,Syntetos-Boylan,W3,2021-2022,29.918,3.544,0.127,intermittent
-intermittent,Syntetos-Boylan,W3,2021,25.86,3.925,0.134,intermittent
-intermittent,Syntetos-Boylan,W3,2022,33.975,3.23,0.119,intermittent
-intermittent,Syntetos-Boylan,W4,2021-2022,39.878,3.668,0.152,intermittent
-intermittent,Syntetos-Boylan,W4,2021,37.121,3.842,0.179,intermittent
-intermittent,Syntetos-Boylan,W4,2022,42.636,3.51,0.13,intermittent
-intermittent,Syntetos-Boylan,W5,2021-2022,31.615,3.411,0.152,intermittent
-intermittent,Syntetos-Boylan,W5,2021,27.315,3.763,0.113,intermittent
-intermittent,Syntetos-Boylan,W5,2022,35.915,3.12,0.175,intermittent
-lumpy,Syntetos-Boylan,W1,2021-2022,381.792,4.011,1.449,lumpy
-lumpy,Syntetos-Boylan,W1,2021,393.904,3.925,1.796,lumpy
-lumpy,Syntetos-Boylan,W1,2022,369.679,4.101,1.071,lumpy
-lumpy,Syntetos-Boylan,W2,2021-2022,407.725,4.424,1.531,lumpy
-lumpy,Syntetos-Boylan,W2,2021,363.756,4.62,1.387,lumpy
-lumpy,Syntetos-Boylan,W2,2022,451.693,4.244,1.614,lumpy
-lumpy,Syntetos-Boylan,W3,2021-2022,239.801,3.967,1.357,lumpy
-lumpy,Syntetos-Boylan,W3,2021,279.112,3.38,1.14,lumpy
-lumpy,Syntetos-Boylan,W3,2022,200.49,4.803,1.654,lumpy
-lumpy,Syntetos-Boylan,W4,2021-2022,344.914,3.946,0.843,lumpy
-lumpy,Syntetos-Boylan,W4,2021,345.422,3.802,0.804,lumpy
-lumpy,Syntetos-Boylan,W4,2022,344.405,4.101,0.875,lumpy
-lumpy,Syntetos-Boylan,W5,2021-2022,387.952,4.479,1.915,lumpy
-lumpy,Syntetos-Boylan,W5,2021,393.37,4.74,2.769,lumpy
-lumpy,Syntetos-Boylan,W5,2022,382.534,4.244,0.876,lumpy
-slow_moving,Low volume,W1,2021-2022,0.473,2.607,0.146,intermittent
-slow_moving,Low volume,W1,2021,0.458,2.704,0.157,intermittent
-slow_moving,Low volume,W1,2022,0.488,2.517,0.135,intermittent
-slow_moving,Low volume,W2,2021-2022,0.521,2.401,0.166,intermittent
-slow_moving,Low volume,W2,2021,0.521,2.37,0.177,intermittent
-slow_moving,Low volume,W2,2022,0.521,2.433,0.155,intermittent
-slow_moving,Low volume,W3,2021-2022,0.574,2.58,0.372,intermittent
-slow_moving,Low volume,W3,2021,0.496,2.967,0.378,intermittent
-slow_moving,Low volume,W3,2022,0.652,2.281,0.367,intermittent
-slow_moving,Low volume,W4,2021-2022,0.471,2.58,0.157,intermittent
-slow_moving,Low volume,W4,2021,0.479,2.535,0.161,intermittent
-slow_moving,Low volume,W4,2022,0.463,2.626,0.153,intermittent
-slow_moving,Low volume,W5,2021-2022,0.385,2.734,0.058,intermittent
-slow_moving,Low volume,W5,2021,0.378,2.786,0.059,intermittent
-slow_moving,Low volume,W5,2022,0.392,2.684,0.057,intermittent
-seasonal_weekly,Seasonal,W1,2021-2022,829.792,1.0,0.168,smooth
-seasonal_weekly,Seasonal,W1,2021,818.91,1.0,0.17,smooth
-seasonal_weekly,Seasonal,W1,2022,840.674,1.0,0.165,smooth
-seasonal_weekly,Seasonal,W2,2021-2022,1165.626,1.0,0.181,smooth
-seasonal_weekly,Seasonal,W2,2021,1186.649,1.0,0.18,smooth
-seasonal_weekly,Seasonal,W2,2022,1144.603,1.0,0.182,smooth
-seasonal_weekly,Seasonal,W3,2021-2022,1067.512,1.0,0.17,smooth
-seasonal_weekly,Seasonal,W3,2021,1057.89,1.0,0.168,smooth
-seasonal_weekly,Seasonal,W3,2022,1077.134,1.0,0.172,smooth
-seasonal_weekly,Seasonal,W4,2021-2022,1099.449,1.0,0.181,smooth
-seasonal_weekly,Seasonal,W4,2021,1097.356,1.0,0.185,smooth
-seasonal_weekly,Seasonal,W4,2022,1101.542,1.0,0.176,smooth
-seasonal_weekly,Seasonal,W5,2021-2022,931.851,1.0,0.173,smooth
-seasonal_weekly,Seasonal,W5,2021,931.537,1.0,0.177,smooth
-seasonal_weekly,Seasonal,W5,2022,932.164,1.0,0.169,smooth
-seasonal_yearly,Seasonal,W1,2021-2022,796.904,1.0,0.271,smooth
-seasonal_yearly,Seasonal,W1,2021,791.474,1.0,0.267,smooth
-seasonal_yearly,Seasonal,W1,2022,802.334,1.0,0.274,smooth
-seasonal_yearly,Seasonal,W2,2021-2022,669.542,1.0,0.256,smooth
-seasonal_yearly,Seasonal,W2,2021,670.507,1.0,0.259,smooth
-seasonal_yearly,Seasonal,W2,2022,668.578,1.0,0.253,smooth
-seasonal_yearly,Seasonal,W3,2021-2022,988.115,1.0,0.271,smooth
-seasonal_yearly,Seasonal,W3,2021,981.433,1.0,0.281,smooth
-seasonal_yearly,Seasonal,W3,2022,994.797,1.0,0.262,smooth
-seasonal_yearly,Seasonal,W4,2021-2022,809.295,1.0,0.256,smooth
-seasonal_yearly,Seasonal,W4,2021,807.797,1.0,0.254,smooth
-seasonal_yearly,Seasonal,W4,2022,810.792,1.0,0.258,smooth
-seasonal_yearly,Seasonal,W5,2021-2022,1017.66,1.0,0.276,smooth
-seasonal_yearly,Seasonal,W5,2021,1017.233,1.0,0.29,smooth
-seasonal_yearly,Seasonal,W5,2022,1018.088,1.0,0.263,smooth
-seasonal_weekly_yearly,Seasonal,W1,2021-2022,741.029,1.0,0.33,smooth
-seasonal_weekly_yearly,Seasonal,W1,2021,751.792,1.0,0.321,smooth
-seasonal_weekly_yearly,Seasonal,W1,2022,730.266,1.0,0.34,smooth
-seasonal_weekly_yearly,Seasonal,W2,2021-2022,468.321,1.0,0.337,smooth
-seasonal_weekly_yearly,Seasonal,W2,2021,465.471,1.0,0.318,smooth
-seasonal_weekly_yearly,Seasonal,W2,2022,471.17,1.0,0.355,smooth
-seasonal_weekly_yearly,Seasonal,W3,2021-2022,710.245,1.0,0.323,smooth
-seasonal_weekly_yearly,Seasonal,W3,2021,713.784,1.0,0.326,smooth
-seasonal_weekly_yearly,Seasonal,W3,2022,706.707,1.0,0.319,smooth
-seasonal_weekly_yearly,Seasonal,W4,2021-2022,818.807,1.0,0.321,smooth
-seasonal_weekly_yearly,Seasonal,W4,2021,813.71,1.0,0.309,smooth
-seasonal_weekly_yearly,Seasonal,W4,2022,823.904,1.0,0.333,smooth
-seasonal_weekly_yearly,Seasonal,W5,2021-2022,574.64,1.0,0.328,smooth
-seasonal_weekly_yearly,Seasonal,W5,2021,572.247,1.0,0.336,smooth
-seasonal_weekly_yearly,Seasonal,W5,2022,577.033,1.0,0.32,smooth
-trend_up,Trend,W1,2021-2022,899.397,1.0,0.183,smooth
-trend_up,Trend,W1,2021,635.51,1.0,0.109,smooth
-trend_up,Trend,W1,2022,1163.285,1.0,0.084,smooth
-trend_up,Trend,W2,2021-2022,767.173,1.0,0.176,smooth
-trend_up,Trend,W2,2021,556.715,1.0,0.12,smooth
-trend_up,Trend,W2,2022,977.63,1.0,0.086,smooth
-trend_up,Trend,W3,2021-2022,1147.69,1.0,0.172,smooth
-trend_up,Trend,W3,2021,819.458,1.0,0.12,smooth
-trend_up,Trend,W3,2022,1475.923,1.0,0.072,smooth
-trend_up,Trend,W4,2021-2022,564.818,1.0,0.164,smooth
-trend_up,Trend,W4,2021,408.825,1.0,0.107,smooth
-trend_up,Trend,W4,2022,720.811,1.0,0.074,smooth
-trend_up,Trend,W5,2021-2022,1186.792,1.0,0.163,smooth
-trend_up,Trend,W5,2021,881.6,1.0,0.113,smooth
-trend_up,Trend,W5,2022,1491.984,1.0,0.083,smooth
-trend_down,Trend,W1,2021-2022,894.768,1.0,0.171,smooth
-trend_down,Trend,W1,2021,1144.69,1.0,0.08,smooth
-trend_down,Trend,W1,2022,644.847,1.0,0.107,smooth
-trend_down,Trend,W2,2021-2022,1111.17,1.0,0.184,smooth
-trend_down,Trend,W2,2021,1428.279,1.0,0.089,smooth
-trend_down,Trend,W2,2022,794.06,1.0,0.115,smooth
-trend_down,Trend,W3,2021-2022,1132.177,1.0,0.159,smooth
-trend_down,Trend,W3,2021,1433.699,1.0,0.072,smooth
-trend_down,Trend,W3,2022,830.655,1.0,0.114,smooth
-trend_down,Trend,W4,2021-2022,564.204,1.0,0.175,smooth
-trend_down,Trend,W4,2021,721.022,1.0,0.076,smooth
-trend_down,Trend,W4,2022,407.386,1.0,0.136,smooth
-trend_down,Trend,W5,2021-2022,552.778,1.0,0.185,smooth
-trend_down,Trend,W5,2021,716.14,1.0,0.085,smooth
-trend_down,Trend,W5,2022,389.416,1.0,0.106,smooth
-random_walk,Trend,W1,2021-2022,779.511,1.0,0.121,smooth
-random_walk,Trend,W1,2021,946.534,1.0,0.074,smooth
-random_walk,Trend,W1,2022,612.488,1.0,0.064,smooth
-random_walk,Trend,W2,2021-2022,585.184,1.0,0.113,smooth
-random_walk,Trend,W2,2021,608.518,1.0,0.074,smooth
-random_walk,Trend,W2,2022,561.849,1.0,0.156,smooth
-random_walk,Trend,W3,2021-2022,613.447,1.0,0.178,smooth
-random_walk,Trend,W3,2021,788.66,1.0,0.09,smooth
-random_walk,Trend,W3,2022,438.233,1.0,0.088,smooth
-random_walk,Trend,W4,2021-2022,1364.619,1.0,0.116,smooth
-random_walk,Trend,W4,2021,1127.712,1.0,0.075,smooth
-random_walk,Trend,W4,2022,1601.526,1.0,0.087,smooth
-random_walk,Trend,W5,2021-2022,464.833,1.0,0.244,smooth
-random_walk,Trend,W5,2021,607.638,1.0,0.156,smooth
-random_walk,Trend,W5,2022,322.027,1.0,0.068,smooth
-level_shift,Structural break,W1,2021-2022,765.986,1.0,0.167,smooth
-level_shift,Structural break,W1,2021,588.274,1.0,0.06,smooth
-level_shift,Structural break,W1,2022,943.699,1.0,0.126,smooth
-level_shift,Structural break,W2,2021-2022,829.838,1.0,0.154,smooth
-level_shift,Structural break,W2,2021,625.953,1.0,0.058,smooth
-level_shift,Structural break,W2,2022,1033.723,1.0,0.099,smooth
-level_shift,Structural break,W3,2021-2022,963.897,1.0,0.173,smooth
-level_shift,Structural break,W3,2021,748.014,1.0,0.061,smooth
-level_shift,Structural break,W3,2022,1179.781,1.0,0.139,smooth
-level_shift,Structural break,W4,2021-2022,1061.678,1.0,0.154,smooth
-level_shift,Structural break,W4,2021,840.173,1.0,0.063,smooth
-level_shift,Structural break,W4,2022,1283.184,1.0,0.124,smooth
-level_shift,Structural break,W5,2021-2022,579.226,1.0,0.172,smooth
-level_shift,Structural break,W5,2021,446.463,1.0,0.06,smooth
-level_shift,Structural break,W5,2022,711.989,1.0,0.135,smooth
-level_drop,Structural break,W1,2021-2022,826.008,1.0,0.172,smooth
-level_drop,Structural break,W1,2021,1005.526,1.0,0.069,smooth
-level_drop,Structural break,W1,2022,646.49,1.0,0.24,smooth
-level_drop,Structural break,W2,2021-2022,1094.71,1.0,0.188,smooth
-level_drop,Structural break,W2,2021,1416.808,1.0,0.062,smooth
-level_drop,Structural break,W2,2022,772.611,1.0,0.198,smooth
-level_drop,Structural break,W3,2021-2022,928.656,1.0,0.173,smooth
-level_drop,Structural break,W3,2021,1141.403,1.0,0.062,smooth
-level_drop,Structural break,W3,2022,715.91,1.0,0.248,smooth
-level_drop,Structural break,W4,2021-2022,844.085,1.0,0.186,smooth
-level_drop,Structural break,W4,2021,1065.984,1.0,0.068,smooth
-level_drop,Structural break,W4,2022,622.186,1.0,0.231,smooth
-level_drop,Structural break,W5,2021-2022,549.299,1.0,0.185,smooth
-level_drop,Structural break,W5,2021,701.107,1.0,0.065,smooth
-level_drop,Structural break,W5,2022,397.49,1.0,0.214,smooth
-promo_spikes,Events,W1,2021-2022,672.378,1.0,0.843,erratic
-promo_spikes,Events,W1,2021,653.14,1.0,0.842,erratic
-promo_spikes,Events,W1,2022,691.616,1.0,0.84,erratic
-promo_spikes,Events,W2,2021-2022,671.493,1.0,0.966,erratic
-promo_spikes,Events,W2,2021,704.129,1.0,1.032,erratic
-promo_spikes,Events,W2,2022,638.858,1.0,0.877,erratic
-promo_spikes,Events,W3,2021-2022,869.786,1.0,0.845,erratic
-promo_spikes,Events,W3,2021,875.238,1.0,0.883,erratic
-promo_spikes,Events,W3,2022,864.334,1.0,0.806,erratic
-promo_spikes,Events,W4,2021-2022,493.799,1.0,0.876,erratic
-promo_spikes,Events,W4,2021,499.874,1.0,0.902,erratic
-promo_spikes,Events,W4,2022,487.723,1.0,0.848,erratic
-promo_spikes,Events,W5,2021-2022,472.519,1.0,0.862,erratic
-promo_spikes,Events,W5,2021,552.556,1.0,1.056,erratic
-promo_spikes,Events,W5,2022,392.482,1.0,0.323,smooth
-new_product,Life cycle,W1,2021-2022,591.862,1.227,0.371,smooth
-new_product,Life cycle,W1,2021,224.962,1.587,0.715,lumpy
-new_product,Life cycle,W1,2022,958.762,1.0,0.132,smooth
-new_product,Life cycle,W2,2021-2022,430.434,1.17,0.353,smooth
-new_product,Life cycle,W2,2021,202.014,1.409,0.672,lumpy
-new_product,Life cycle,W2,2022,658.855,1.0,0.13,smooth
-new_product,Life cycle,W3,2021-2022,432.927,1.181,0.367,smooth
-new_product,Life cycle,W3,2021,189.836,1.443,0.743,lumpy
-new_product,Life cycle,W3,2022,676.019,1.0,0.126,smooth
-new_product,Life cycle,W4,2021-2022,637.721,1.221,0.367,smooth
-new_product,Life cycle,W4,2021,247.477,1.567,0.736,lumpy
-new_product,Life cycle,W4,2022,1027.964,1.0,0.127,smooth
-new_product,Life cycle,W5,2021-2022,812.516,1.237,0.39,smooth
-new_product,Life cycle,W5,2021,302.274,1.622,0.735,lumpy
-new_product,Life cycle,W5,2022,1322.759,1.0,0.151,smooth
-end_of_life,Life cycle,W1,2021-2022,444.274,1.626,0.274,intermittent
-end_of_life,Life cycle,W1,2021,820.304,1.0,0.181,smooth
-end_of_life,Life cycle,W1,2022,68.244,4.345,0.12,intermittent
-end_of_life,Life cycle,W2,2021-2022,536.342,1.584,0.274,intermittent
-end_of_life,Life cycle,W2,2021,975.405,1.0,0.178,smooth
-end_of_life,Life cycle,W2,2022,97.279,3.802,0.103,intermittent
-end_of_life,Life cycle,W3,2021-2022,505.681,1.659,0.283,intermittent
-end_of_life,Life cycle,W3,2021,942.496,1.0,0.197,smooth
-end_of_life,Life cycle,W3,2022,68.866,4.867,0.104,intermittent
-end_of_life,Life cycle,W4,2021-2022,465.532,1.637,0.283,intermittent
-end_of_life,Life cycle,W4,2021,863.679,1.0,0.19,smooth
-end_of_life,Life cycle,W4,2022,67.384,4.506,0.104,intermittent
-end_of_life,Life cycle,W5,2021-2022,326.973,1.682,0.244,intermittent
-end_of_life,Life cycle,W5,2021,610.216,1.0,0.172,smooth
-end_of_life,Life cycle,W5,2022,43.729,5.29,0.107,intermittent
+site,family,period,mean_daily,ADI,CV2,SB_class
+smooth,Syntetos-Boylan,2021-2022,1002.036,1.0,0.063,smooth
+smooth,Syntetos-Boylan,2021,996.359,1.0,0.064,smooth
+smooth,Syntetos-Boylan,2022,1007.712,1.0,0.061,smooth
+erratic,Syntetos-Boylan,2021-2022,888.004,1.037,1.227,erratic
+erratic,Syntetos-Boylan,2021,898.89,1.037,1.343,erratic
+erratic,Syntetos-Boylan,2022,877.118,1.037,1.105,erratic
+intermittent,Syntetos-Boylan,2021-2022,33.073,3.687,0.122,intermittent
+intermittent,Syntetos-Boylan,2021,32.962,3.614,0.143,intermittent
+intermittent,Syntetos-Boylan,2022,33.184,3.763,0.101,intermittent
+lumpy,Syntetos-Boylan,2021-2022,401.474,3.65,1.392,lumpy
+lumpy,Syntetos-Boylan,2021,433.471,3.802,1.581,lumpy
+lumpy,Syntetos-Boylan,2022,369.477,3.51,1.025,lumpy
+slow_moving,Low volume,2021-2022,0.456,2.797,0.156,intermittent
+slow_moving,Low volume,2021,0.493,2.626,0.158,intermittent
+slow_moving,Low volume,2022,0.419,2.992,0.152,intermittent
+seasonal_weekly,Seasonal,2021-2022,825.662,1.0,0.178,smooth
+seasonal_weekly,Seasonal,2021,832.542,1.0,0.176,smooth
+seasonal_weekly,Seasonal,2022,818.781,1.0,0.18,smooth
+seasonal_yearly,Seasonal,2021-2022,809.749,1.0,0.269,smooth
+seasonal_yearly,Seasonal,2021,810.523,1.0,0.275,smooth
+seasonal_yearly,Seasonal,2022,808.975,1.0,0.264,smooth
+seasonal_weekly_yearly,Seasonal,2021-2022,744.274,1.0,0.323,smooth
+seasonal_weekly_yearly,Seasonal,2021,745.003,1.0,0.318,smooth
+seasonal_weekly_yearly,Seasonal,2022,743.545,1.0,0.327,smooth
+trend_up,Trend,2021-2022,893.615,1.0,0.181,smooth
+trend_up,Trend,2021,636.318,1.0,0.121,smooth
+trend_up,Trend,2022,1150.912,1.0,0.081,smooth
+trend_down,Trend,2021-2022,911.726,1.0,0.175,smooth
+trend_down,Trend,2021,1174.981,1.0,0.077,smooth
+trend_down,Trend,2022,648.471,1.0,0.109,smooth
+random_walk,Trend,2021-2022,921.832,1.0,0.197,smooth
+random_walk,Trend,2021,1231.0,1.0,0.069,smooth
+random_walk,Trend,2022,612.663,1.0,0.106,smooth
+level_shift,Structural break,2021-2022,799.316,1.0,0.167,smooth
+level_shift,Structural break,2021,602.797,1.0,0.058,smooth
+level_shift,Structural break,2022,995.836,1.0,0.116,smooth
+level_drop,Structural break,2021-2022,769.675,1.0,0.193,smooth
+level_drop,Structural break,2021,992.249,1.0,0.063,smooth
+level_drop,Structural break,2022,547.101,1.0,0.226,smooth
+promo_spikes,Events,2021-2022,697.611,1.0,0.897,erratic
+promo_spikes,Events,2021,668.436,1.0,0.888,erratic
+promo_spikes,Events,2022,726.786,1.0,0.899,erratic
+new_product,Life cycle,2021-2022,636.386,1.179,0.362,smooth
+new_product,Life cycle,2021,278.307,1.437,0.617,lumpy
+new_product,Life cycle,2022,994.466,1.0,0.133,smooth
+end_of_life,Life cycle,2021-2022,453.799,1.587,0.228,intermittent
+end_of_life,Life cycle,2021,823.86,1.0,0.139,smooth
+end_of_life,Life cycle,2022,83.737,3.842,0.104,intermittent

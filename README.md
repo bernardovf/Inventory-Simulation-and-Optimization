@@ -18,23 +18,20 @@ Run from the repository root. The scripts also work as plain files
 
 ## Synthetic demand
 
-`python -m synthetic.generate` writes seeded synthetic demand in the same format as
-`data/demand.csv` (2021-2022, daily) for 16 patterns: the four Syntetos-Boylan classes
-(smooth, erratic, intermittent, lumpy), slow-moving low volume, weekly, yearly and
-weekly + yearly seasonality, trend up, trend down, random-walk level, level shift up
-and down (structural breaks in spring 2022), promotion spikes with post-promo dips,
-new-product ramp-up and end-of-life phase-out. Each pattern gets its own folder
-`data/synthetic/<pattern>/` with five independent sites W1-W5, and
-`data/synthetic/all_patterns/` puts one draw of every pattern in a single file (pattern
-name as the site). `data/synthetic/PATTERNS.md` lists ADI and CV² per series, with the
-Syntetos-Boylan class, and plots every pattern.
+`python -m synthetic.generate` writes `data/synthetic/demand.csv`, seeded synthetic
+daily demand (2021-2022) in the same format as `data/demand.csv`: product `P1` and one
+site per demand pattern, 16 in all. The sites are `smooth`, `erratic`, `intermittent`,
+`lumpy` (the four Syntetos-Boylan classes), `slow_moving`, `seasonal_weekly`,
+`seasonal_yearly`, `seasonal_weekly_yearly`, `trend_up`, `trend_down`, `random_walk`,
+`level_shift`, `level_drop` (structural breaks in spring 2022), `promo_spikes`,
+`new_product` and `end_of_life`. `data/synthetic/PATTERNS.md` lists ADI and CV² per site,
+with the Syntetos-Boylan class, and plots every site.
 
-To run the pipeline on one of them, set `DATASET` at the top of `forecasting/data.py`,
-for example `DATASET = "synthetic/lumpy"` or `"synthetic/all_patterns"` (or set the
-environment variable `DEMAND_DATASET`). Every script then reads that folder's
-`demand.csv`, `lead_times.csv`, `inventory_costs.csv` and `initial_inventory.csv` and
-writes to `results/synthetic/<pattern>/` so the real results are kept. With
-`all_patterns`, `SITES` in the MIP CONFIG takes pattern names, e.g. `["lumpy", "new_product"]`.
+To run the pipeline on it, set `DATASET = "synthetic"` at the top of
+`forecasting/data.py` (or the environment variable `DEMAND_DATASET=synthetic`). Every
+script then reads `data/synthetic/` (demand, lead times, costs and initial inventory)
+and writes to `results/synthetic/`, so the real results are kept. `SITES` in the MIP
+CONFIG takes these site names, e.g. `["lumpy", "new_product"]`.
 
 ## Inventory policy simulation
 

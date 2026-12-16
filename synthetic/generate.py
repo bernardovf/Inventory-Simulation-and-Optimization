@@ -7,21 +7,16 @@ Billing_Date as M/D/YYYY, Sum of Demand; UTF-8 with BOM; days with no demand lef
 out), covers 1 Jan 2021 to 31 Dec 2022, and so runs through the whole pipeline:
 2021 is the training year and 2022 the validation / simulation year.
 
-Output, one folder per data set (pick one with ``DATASET`` in ``forecasting/data.py``):
+Output in ``data/synthetic/`` (select it with ``DATASET = "synthetic"`` in
+``forecasting/data.py``):
 
-* ``data/synthetic/<pattern>/``: one pattern at five sites ``W1``-``W5``, product ``P1``.
-  The sites are independent random draws of the same pattern (each with its own size
-  and, for event patterns, its own event dates), so the existing site lookups work.
-* ``data/synthetic/all_patterns/``: every pattern in one file, the pattern name as the
-  site (``Plant``) and ``P1`` as the product (the ``W1`` draw of each pattern).
-
-Each folder also gets ``lead_times.csv`` and ``inventory_costs.csv`` (copied from the
-real ones in ``data/``) and ``initial_inventory.csv`` with about 30 days of cover at
-the Q4 2021 average demand of each series, so slow movers are not buried in stock.
-
-``data/synthetic/PATTERNS.md`` and ``patterns.csv`` give ADI and CV^2 for every series
-with its Syntetos-Boylan class (ADI cut-off 1.32, CV^2 cut-off 0.49), and
-``patterns.png`` shows the W1 draw of each pattern.
+* ``demand.csv``: one series per pattern, the pattern name as the site (``Plant``,
+  e.g. ``smooth``, ``lumpy``) and ``P1`` as the product, so 16 sites in all.
+* ``lead_times.csv`` and ``inventory_costs.csv`` (same values as the real ones in
+  ``data/``) and ``initial_inventory.csv`` with about 30 days of cover at the Q4 2021
+  average demand of each site, so slow movers are not buried in stock.
+* ``PATTERNS.md`` and ``patterns.csv``: ADI and CV^2 per site with its Syntetos-Boylan
+  class (ADI cut-off 1.32, CV^2 cut-off 0.49), and ``patterns.png``: every site plotted.
 
 The same ``SEED`` gives the same files on any machine.
 """
@@ -42,7 +37,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # =============================================================================
 SEED = 2024                          # change to get another draw of every pattern
 START, END = "2021-01-01", "2022-12-31"
-SITES = ["W1", "W2", "W3", "W4", "W5"]
 PRODUCT = "P1"
 OUT_DIR = REPO_ROOT / "data" / "synthetic"
 COVER_DAYS = 30                      # initial inventory = this many days of Q4 2021 average demand
@@ -210,16 +204,15 @@ PATTERNS = [
 ]
 
 
-def series_rng(seed: int, pattern: str, site: str) -> np.random.Generator:
-    """Independent, reproducible stream per (seed, pattern, site); adding a pattern changes no other."""
-    h = hashlib.sha256(f"{seed}/{pattern}/{site}".encode()).digest()
+def series_rng(seed: int, pattern: str) -> np.random.Generator:
+    """Independent, reproducible stream per (seed, pattern); adding a pattern changes no other."""
+    h = hashlib.sha256(f"{seed}/{pattern}".encode()).digest()
     return np.random.default_rng(int.from_bytes(h[:8], "little"))
 
 
-def draw(pattern: Pattern, site: str, dates: pd.DatetimeIndex, seed: int = SEED) -> np.ndarray:
-    rng = series_rng(seed, pattern.name, site)
-    scale = 1.0 if site == SITES[0] else rng.uniform(0.6, 1.4)  # sites differ in size; W1 is the reference
-    return np.rint(np.clip(pattern.fn(rng, dates) * scale, 0, None)).astype(int)
+def draw(pattern: Pattern, dates: pd.DatetimeIndex, seed: int = SEED) -> np.ndarray:
+    rng = series_rng(seed, pattern.name)
+    return np.rint(np.clip(pattern.fn(rng, dates), 0, None)).astype(int)
 
 
 def adi_cv2(y: np.ndarray) -> tuple[float, float]:
@@ -288,7 +281,7 @@ def plot_patterns(draws: dict[str, np.ndarray], dates: pd.DatetimeIndex, path: P
             ax.spines[side].set_visible(False)
     for ax in axes.flat[n:]:
         ax.set_visible(False)
-    fig.suptitle("Synthetic demand, site W1 (bars: daily, line: weekly average; dashed: start of 2022)", fontsize=10, x=0.01, ha="left")
+    fig.suptitle("Synthetic demand per site (bars: daily, line: weekly average; dashed: start of 2022)", fontsize=10, x=0.01, ha="left")
     fig.tight_layout()
     fig.savefig(path, dpi=110)
     plt.close(fig)
@@ -296,19 +289,17 @@ def plot_patterns(draws: dict[str, np.ndarray], dates: pd.DatetimeIndex, path: P
 
 def main(seed: int = SEED) -> pd.DataFrame:
     dates = pd.date_range(START, END, freq="D")
-    stats, w1 = [], {}
-    for pat in PATTERNS:
-        cols = {site: draw(pat, site, dates, seed) for site in SITES}
-        write_dataset(OUT_DIR / pat.name, cols, dates)
-        w1[pat.name] = cols[SITES[0]]
-        for site, y in cols.items():
-            for period, mask in (("2021-2022", slice(None)), ("2021", dates.year == 2021), ("2022", dates.year == 2022)):
-                adi, cv2 = adi_cv2(y[mask])
-                stats.append({"pattern": pat.name, "family": pat.family, "site": site, "period": period,
-                              "mean_daily": y[mask].mean(), "ADI": adi, "CV2": cv2, "SB_class": sb_class(adi, cv2)})
-    write_dataset(OUT_DIR / "all_patterns", w1, dates)
-    plot_patterns(w1, dates, OUT_DIR / "patterns.png")
+    series = {pat.name: draw(pat, dates, seed) for pat in PATTERNS}
+    write_dataset(OUT_DIR, series, dates)
+    plot_patterns(series, dates, OUT_DIR / "patterns.png")
 
+    stats = []
+    for pat in PATTERNS:
+        y = series[pat.name]
+        for period, mask in (("2021-2022", slice(None)), ("2021", dates.year == 2021), ("2022", dates.year == 2022)):
+            adi, cv2 = adi_cv2(y[mask])
+            stats.append({"site": pat.name, "family": pat.family, "period": period,
+                          "mean_daily": y[mask].mean(), "ADI": adi, "CV2": cv2, "SB_class": sb_class(adi, cv2)})
     st = pd.DataFrame(stats)
     st.round(3).to_csv(OUT_DIR / "patterns.csv", index=False)
     write_report(st)
@@ -316,50 +307,43 @@ def main(seed: int = SEED) -> pd.DataFrame:
 
 
 def write_report(st: pd.DataFrame) -> None:
-    full = st[st.period == "2021-2022"]
-    agg = full.groupby("pattern", sort=False).agg(
-        family=("family", "first"), mean_daily=("mean_daily", "mean"),
-        ADI_min=("ADI", "min"), ADI_max=("ADI", "max"), CV2_min=("CV2", "min"), CV2_max=("CV2", "max"),
-        classes=("SB_class", lambda c: ", ".join(f"{k} x{v}" if v > 1 else k for k, v in c.value_counts().items())),
-    )
-    w1 = full[full.site == SITES[0]].set_index("pattern")
-    y22 = st[st.period == "2022"].groupby("pattern").SB_class.agg(lambda c: ", ".join(f"{k} x{v}" if v > 1 else k for k, v in c.value_counts().items()))
-    rows = ["| Pattern | Family | What it is | Mean/day (W1) | ADI (W1) | CV² (W1) | ADI range W1-W5 | CV² range W1-W5 | Class (W1-W5) | Class in 2022 only |",
-            "| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- |"]
+    full = st[st.period == "2021-2022"].set_index("site")
+    y22 = st[st.period == "2022"].set_index("site")
+    rows = ["| Site | Family | What it is | Mean/day | ADI | CV² | Class | ADI 2022 | CV² 2022 | Class 2022 |",
+            "| --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | --- |"]
     for pat in PATTERNS:
-        a, r = agg.loc[pat.name], w1.loc[pat.name]
+        r, q = full.loc[pat.name], y22.loc[pat.name]
         doc = " ".join(pat.fn.__doc__.split())
-        rows.append(f"| `{pat.name}` | {a.family} | {doc} | {r.mean_daily:,.1f} | {r.ADI:.2f} | {r.CV2:.2f} | "
-                    f"{a.ADI_min:.2f}-{a.ADI_max:.2f} | {a.CV2_min:.2f}-{a.CV2_max:.2f} | {a.classes} | {y22[pat.name]} |")
+        rows.append(f"| `{pat.name}` | {pat.family} | {doc} | {r.mean_daily:,.1f} | {r.ADI:.2f} | {r.CV2:.2f} | {r.SB_class} | "
+                    f"{q.ADI:.2f} | {q.CV2:.2f} | {q.SB_class} |")
     text = f"""# Synthetic demand patterns
 
 Generated by `python -m synthetic.generate` (seed {SEED}, {START} to {END}, daily).
-Each folder under `data/synthetic/` is a drop-in replacement for `data/`: set
-`DATASET = "synthetic/<pattern>"` (or `"synthetic/all_patterns"`) in `forecasting/data.py`,
-or `DEMAND_DATASET=synthetic/lumpy python -m simulation.mip_planner`. Results then go to
-`results/synthetic/<pattern>/` instead of `results/`.
+`data/synthetic/demand.csv` has the same columns as `data/demand.csv`, with one site per
+pattern ({len(PATTERNS)} sites) and product `P1`. Set `DATASET = "synthetic"` in
+`forecasting/data.py` to run any script on it; results then go to `results/synthetic/`
+instead of `results/`.
 
 **ADI** (average demand interval) = days / days with demand. **CV²** = squared
 coefficient of variation of the non-zero demand sizes. Syntetos-Boylan classes:
 smooth (ADI < {ADI_CUT}, CV² < {CV2_CUT}), erratic (ADI < {ADI_CUT}, CV² ≥ {CV2_CUT}),
 intermittent (ADI ≥ {ADI_CUT}, CV² < {CV2_CUT}), lumpy (ADI ≥ {ADI_CUT}, CV² ≥ {CV2_CUT}).
-Values below are over both years; `patterns.csv` also has 2021 and 2022 alone. Trend,
-seasonal and break patterns are about the shape over time, which ADI and CV² do not
-capture, so their class is mostly "smooth" or "erratic" (the level change itself inflates CV²).
+`patterns.csv` also has 2021 alone. Trend, seasonal and break patterns are about the
+shape over time, which ADI and CV² do not capture, so they mostly class as "smooth".
 
 {chr(10).join(rows)}
 
 ![patterns](patterns.png)
 
-Every folder also has `lead_times.csv` and `inventory_costs.csv` (same values as the
-real ones in `data/`) and `initial_inventory.csv` = {COVER_DAYS} days of the Q4 2021
-average demand of each site (at least 10 units).
+The folder also has `lead_times.csv` and `inventory_costs.csv` (same values as the real
+ones in `data/`) and `initial_inventory.csv` = {COVER_DAYS} days of the Q4 2021 average
+demand of each site (at least 10 units).
 """
     (OUT_DIR / "PATTERNS.md").write_text(text)
 
 
 if __name__ == "__main__":
     st = main()
-    full = st[(st.period == "2021-2022") & (st.site == SITES[0])]
-    print(full[["pattern", "mean_daily", "ADI", "CV2", "SB_class"]].round(2).to_string(index=False))
+    full = st[st.period == "2021-2022"]
+    print(full[["site", "mean_daily", "ADI", "CV2", "SB_class"]].round(2).to_string(index=False))
     print(f"\nWrote {OUT_DIR}")

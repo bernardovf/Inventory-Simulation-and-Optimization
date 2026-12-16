@@ -22,6 +22,6 @@ then re-run `python -m forecasting.safety_stock`.
 
 ## `synthetic/`
 
-Generated synthetic demand (same format) for 16 demand patterns; see
-`synthetic/PATTERNS.md` and `python -m synthetic.generate`. Pick one with `DATASET` in
-`forecasting/data.py`.
+Synthetic demand in the same format, product `P1` with one site per demand pattern
+(16 sites); see `synthetic/PATTERNS.md` and `python -m synthetic.generate`. Select it with
+`DATASET = "synthetic"` in `forecasting/data.py`.
