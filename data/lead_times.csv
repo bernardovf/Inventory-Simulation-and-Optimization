@@ -1,0 +1,6 @@
+Plant,Material_Number,lead_time_mean_days,lead_time_std_days,is_placeholder
+W1,P1,7,2,true
+W2,P1,7,2,true
+W3,P1,7,2,true
+W4,P1,7,2,true
+W5,P1,7,2,true

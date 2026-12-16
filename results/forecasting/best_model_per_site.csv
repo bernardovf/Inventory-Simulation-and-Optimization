@@ -1,0 +1,6 @@
+series,best_model,daily_RMSE,daily_WAPE,lead_RMSE,lead_WAPE,lead_bias_pct,lead_error_std,best_baseline,baseline_daily_RMSE,baseline_lead_RMSE,lead_RMSE_improvement
+W1/P1,tsb,2274.2988,0.8033,6806.4943,0.4526,0.0769,6771.6114,train_mean,2292.0503,6951.1117,0.0208
+W2/P1,combination,1501.2818,0.7755,5259.7359,0.3815,0.0392,5253.5362,train_mean,1626.225,5989.0825,0.1218
+W3/P1,moving_average,1550.6797,0.8132,4461.0172,0.3715,0.0098,4467.4249,train_mean,1622.2962,5596.669,0.2029
+W4/P1,tsb,1762.4106,0.8758,5228.0413,0.4635,0.0235,5232.6458,train_mean,1775.0878,5394.211,0.0308
+W5/P1,moving_average,1176.7448,0.8681,3083.0425,0.376,0.0135,3086.7573,train_mean,1181.6111,3195.0135,0.035
