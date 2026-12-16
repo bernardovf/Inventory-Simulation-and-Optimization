@@ -56,6 +56,8 @@ demand) and ``v_t`` (shortfall below the safety-stock floor).
 from __future__ import annotations
 
 import argparse
+import json
+import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -70,7 +72,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
     __package__ = "simulation"
 
 from forecasting import evaluate as ev
-from forecasting.data import load_demand
+from forecasting.data import REPO_ROOT, load_demand
 from forecasting.run_validation import VALIDATION_START, _md
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, model_class, sample_lead_times
 
@@ -104,7 +106,68 @@ VERBOSE = False              # True = show the HiGHS log of each solve (only whe
 OUT_DIR_MIP = OUT_DIR        # where the CSV and MD outputs go (results/simulation by default)
 ROLLING_HORIZON = 28         # days planned ahead in "rolling" mode
 ROLLING_TIME_LIMIT = 10      # seconds per daily MIP in "rolling" mode
+SOLVER = "highs"             # "highs" (free, bundled) or "gurobi" (needs gurobipy and a licence or Gurobi Cloud)
+# Gurobi Cloud credentials are NOT written here, so they never get committed. Either set the
+# environment variables GUROBI_CLOUD_ACCESS_ID, GUROBI_CLOUD_SECRET_KEY and GUROBI_CLOUD_POOL,
+# or create gurobi_cloud.json in the repository root (it is in .gitignore):
+#     {"CloudAccessID": "...", "CloudSecretKey": "...", "CloudPool": "...", "CSTLSInsecure": 0}
+# With neither, SOLVER = "gurobi" uses your local Gurobi licence.
+GUROBI_CLOUD_FILE = REPO_ROOT / "gurobi_cloud.json"
 # =============================================================================
+
+_SOLVER = SOLVER
+_GUROBI_ENV = None
+
+
+def gurobi_cloud_params() -> dict:
+    """Gurobi Cloud parameters from the environment or gurobi_cloud.json ({} = local licence)."""
+    env = {k: os.environ.get(v) for k, v in (("CloudAccessID", "GUROBI_CLOUD_ACCESS_ID"),
+                                             ("CloudSecretKey", "GUROBI_CLOUD_SECRET_KEY"),
+                                             ("CloudPool", "GUROBI_CLOUD_POOL"))}
+    if env["CloudAccessID"] and env["CloudSecretKey"]:
+        return {k: v for k, v in env.items() if v} | {"CSTLSInsecure": int(os.environ.get("GUROBI_CLOUD_TLS_INSECURE", 0))}
+    if GUROBI_CLOUD_FILE.exists():
+        return json.loads(GUROBI_CLOUD_FILE.read_text())
+    return {}
+
+
+def gurobi_env():
+    """One Gurobi environment (cloud session) shared by every solve in this run."""
+    global _GUROBI_ENV
+    if _GUROBI_ENV is None:
+        import gurobipy as gp
+
+        params = gurobi_cloud_params()
+        print(f"--- starting Gurobi {'Cloud (pool ' + str(params.get('CloudPool', 'default')) + ')' if params else 'with the local licence'}", flush=True)
+        _GUROBI_ENV = gp.Env(params={"OutputFlag": 0, **params})
+    return _GUROBI_ENV
+
+
+def close_gurobi_env():
+    global _GUROBI_ENV
+    if _GUROBI_ENV is not None:
+        _GUROBI_ENV.dispose()
+        _GUROBI_ENV = None
+
+
+def _solve(prob: pulp.LpProblem, time_limit: float, gap: float, msg: bool):
+    """Solve with the configured solver; return (status text, best bound)."""
+    if _SOLVER == "gurobi":
+        solver = pulp.GUROBI(msg=msg, timeLimit=time_limit, gapRel=gap, env=gurobi_env(), OutputFlag=int(msg))
+        prob.solve(solver)
+        m = prob.solverModel
+        status = {2: "Optimal", 9: "Time limit reached", 3: "Infeasible", 5: "Unbounded"}.get(m.Status, f"Gurobi status {m.Status}")
+        obj = pulp.value(prob.objective)
+        bound = obj - m.MIPGap * abs(obj) if m.SolCount and m.IsMIP else obj
+        m.dispose()
+        return status, bound
+    if _SOLVER != "highs":
+        raise ValueError(f"SOLVER must be 'highs' or 'gurobi', not {_SOLVER!r}")
+    solver = pulp.HiGHS(msg=msg, timeLimit=time_limit, threads=1, gapRel=gap, **({} if msg else {"log_to_console": False, "output_flag": False}))
+    prob.solve(solver)
+    hs = prob.solverModel
+    # PuLP passes the objective constant to HiGHS as an offset, so the bound is comparable
+    return hs.modelStatusToString(hs.getModelStatus()), hs.getInfo().mip_dual_bound
 
 
 def rolling_forecasts(y: pd.Series, horizon: int, model: str = FORECAST_MODEL) -> np.ndarray:
@@ -188,15 +251,11 @@ def plan_orders(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, 
             prob += f[k - 1] - u[k - 1] == pulp.lpSum(by_day[k]) + z[k - 1]
             prob += pulp.lpSum(z[:k]) <= float(known[k - 1])
     prob += pulp.lpSum(h * I[k] + p * u[k] + ss_penalty * v[k] for k in range(H)) + pulp.lpSum(K * yy for yy in y)
-    solver = pulp.HiGHS(msg=msg, timeLimit=time_limit, threads=1, gapRel=gap, **({} if msg else {"log_to_console": False, "output_flag": False}))
-    prob.solve(solver)
-    hs = prob.solverModel
-    status = hs.modelStatusToString(hs.getModelStatus())
+    status, bound = _solve(prob, time_limit, gap, msg)
     if not all(v.value() is not None for v in y):
         raise RuntimeError(f"planning MIP found no solution: {status}")
     plan = np.array([round(q[j].value()) if y[j].value() > 0.5 else 0.0 for j in range(nj)], dtype=float)
     obj = pulp.value(prob.objective)
-    bound = hs.getInfo().mip_dual_bound  # PuLP passes the objective constant to HiGHS as an offset
     solution = {  # day k = 1..H after the planning day; order j is placed j days after it
         "y": np.array([round(y[j].value()) for j in range(nj)]),
         "q": np.array([q[j].value() if y[j].value() > 0.5 else 0.0 for j in range(nj)]),  # unrounded
@@ -283,12 +342,25 @@ def main(argv=None):
     ap.add_argument("--parallel", action=argparse.BooleanOptionalAction, default=PARALLEL, help="solve whole-year MIPs 3 at a time")
     ap.add_argument("--verbose", action=argparse.BooleanOptionalAction, default=VERBOSE, help="show HiGHS logs (sequential only)")
     ap.add_argument("--sites", nargs="+", default=SITES)
+    ap.add_argument("--solver", choices=["highs", "gurobi"], default=SOLVER)
     ap.add_argument("--lead-times", type=Path, default=LEAD_TIMES_CSV)
     ap.add_argument("--costs", type=Path, default=COSTS_CSV)
     ap.add_argument("--initial-inventory", type=Path, default=INITIAL_INVENTORY_CSV)
     ap.add_argument("--out", type=Path, default=OUT_DIR_MIP)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args(argv)
+    global _SOLVER
+    _SOLVER = args.solver
+    if args.solver == "gurobi" and args.parallel:
+        print("--- PARALLEL is ignored with Gurobi: one Gurobi session solves the MIPs one after another", flush=True)
+        args.parallel = False
+    try:
+        return _main(args)
+    finally:
+        close_gurobi_env()
+
+
+def _main(args):
 
     panel = load_demand()
     lt, costs, init_all = load_lead_times(args.lead_times), load_costs(args.costs), load_initial_inventory(args.initial_inventory)
