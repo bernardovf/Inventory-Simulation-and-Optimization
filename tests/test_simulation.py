@@ -104,3 +104,25 @@ def test_whole_year_forecast_uses_2021_only_and_fixed_orders_replay():
     assert np.allclose(forecast_from_origin(y, 300), forecast_from_origin(y2, 300))
     r = replay_fixed_orders(np.array([5.0, 5, 5, 5]), np.array([10.0, 0, 0, 0]), np.array([2, 2, 2, 2]), 8)
     assert r.inventory.tolist() == [3, 0, 5, 0] and r.unmet.tolist() == [0, 2, 0, 0]
+
+
+def test_gurobi_matches_highs():
+    pytest.importorskip("gurobipy")
+    import simulation.mip_planner as mp
+    from simulation.run import load_costs
+
+    cost = load_costs().iloc[0]
+    f = np.random.default_rng(0).gamma(1, 1500, 45)
+    objs = {}
+    try:
+        for s in ("highs", "gurobi"):
+            mp._SOLVER = s
+            try:
+                _, info = mp.plan_orders(f, 8000.0, np.zeros(45), 7, cost, 5000, 5.0, 60, False, 1e-6, hard_floor=True)
+            except Exception as e:  # no licence / cloud reachable
+                pytest.skip(f"{s}: {e}")
+            objs[s] = info["objective"]
+    finally:
+        mp._SOLVER = "highs"
+        mp.close_gurobi_env()
+    assert objs["gurobi"] == pytest.approx(objs["highs"], rel=1e-6)
