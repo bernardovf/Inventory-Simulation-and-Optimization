@@ -45,7 +45,11 @@ lead-time demand minus its mean). Both variants are run: with and without the fl
 Outputs in ``results/simulation/``: ``mip_simulation.csv`` (same columns as
 ``policy_simulation.csv``, policy parameters blank), ``mip_orders.csv`` (every order
 placed), ``all_strategies_simulation.csv`` (policies + MIP in one file),
-``strategy_summary.csv`` and ``MIP.md``.
+``strategy_summary.csv``, ``MIP.md`` and ``mip_solution_whole_year.csv``: the whole-year
+MIP's own solution (planned, against the forecast, before the replay): per date the
+forecast, ``y_t`` (1 = order placed at the end of that day), ``q_t``, the planned arrival
+``q_{t-L}``, ``I_t`` (planned end-of-day stock), ``u_t`` (planned unmet forecast
+demand) and ``v_t`` (shortfall below the safety-stock floor).
 """
 from __future__ import annotations
 
@@ -137,7 +141,14 @@ def plan_orders(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, 
     plan = np.array([round(q[j].value()) if y[j].value() > 0.5 else 0.0 for j in range(nj)], dtype=float)
     obj = pulp.value(prob.objective)
     bound = hs.getInfo().mip_dual_bound  # PuLP passes the objective constant to HiGHS as an offset
-    return plan, {"objective": obj, "bound": bound, "gap": (obj - bound) / obj if obj else 0.0, "status": status}
+    solution = {  # day k = 1..H after the planning day; order j is placed j days after it
+        "y": np.array([round(y[j].value()) for j in range(nj)]),
+        "q": np.array([q[j].value() if y[j].value() > 0.5 else 0.0 for j in range(nj)]),  # unrounded
+        "I": np.array([I[k].value() for k in range(H)]),
+        "u": np.array([u[k].value() for k in range(H)]),
+        "v": np.array([v[k].value() for k in range(H)]),
+    }
+    return plan, {"objective": obj, "bound": bound, "gap": (obj - bound) / obj if obj else 0.0, "status": status, "solution": solution}
 
 
 def plan_order(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, ss_penalty: float, time_limit: float):
@@ -259,7 +270,7 @@ def main(argv=None):
                     plan_orders, F0, c["init"], np.zeros(len(sim)), c["L_mean"], c["cost"], c["ss"] if use_ss else 0.0,
                     c["ss_penalty"], args.whole_year_time_limit, False, args.whole_year_gap)
 
-    frames, order_rows, summary = [], [], []
+    frames, order_rows, summary, solution_rows = [], [], [], []
     for series, c in sites.items():
         F = rolling_forecasts(panel[series], args.horizon) if "rolling" in modes else None
         for m, use_ss in variants:
@@ -270,6 +281,17 @@ def main(argv=None):
                              c["ss_penalty"], args.time_limit)
             else:
                 plan, info = jobs[(series, use_ss)].result()
+                sol = info["solution"]
+                n = len(sim)
+                # Date row t: order placed at the end of day t is plan index j = t + 1; I_t, u_t are day k = t + 1
+                pad = lambda a: np.concatenate([a[1:], np.zeros(max(n - len(a) + 1, 0))])[:n]  # noqa: E731
+                F0 = forecast_from_origin(panel[series], n)
+                solution_rows.append(pd.DataFrame({
+                    "Site": c["site"], "Product": c["product"], "Variant": name, "Date": sim.index.strftime("%Y-%m-%d"),
+                    "Forecast": F0.round(2), "Order (y_t)": pad(sol["y"]).astype(int), "q_t": pad(sol["q"]),
+                    "Arrival (q_{t-L})": np.concatenate([np.zeros(c["L_mean"] - 1), sol["q"]])[:n],
+                    "I_t": sol["I"].round(2), "u_t": sol["u"].round(2), "SS shortfall (v_t)": sol["v"].round(2),
+                }))
                 orders = np.zeros(len(sim))
                 orders[: len(plan) - 1] = plan[1:]  # plan[j] is placed at the end of 2022 day j - 1 (plan[0] = 31 Dec, not allowed)
                 r = replay_fixed_orders(c["demand"], orders, c["lead_times"], c["init"])
@@ -292,6 +314,8 @@ def main(argv=None):
     mip = pd.concat(frames, ignore_index=True)[OUTPUT_COLUMNS]
     mip.round(2).to_csv(args.out / "mip_simulation.csv", index=False)
     pd.DataFrame(order_rows).to_csv(args.out / "mip_orders.csv", index=False)
+    if solution_rows:
+        pd.concat(solution_rows, ignore_index=True).to_csv(args.out / "mip_solution_whole_year.csv", index=False)
     msum = pd.DataFrame(summary)
 
     # comparison with the policies (re-run them so the inputs are identical)
