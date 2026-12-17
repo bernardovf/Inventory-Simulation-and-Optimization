@@ -6,6 +6,7 @@
 pip install -r requirements.txt
 python -m forecasting.run_validation   # forecast models: train 2021, validate 2022
 python -m forecasting.safety_stock     # safety stock + reorder points (edit data/lead_times.csv first)
+python -m forecasting.scenarios        # 50 demand + lead-time scenarios per site for 2022 (results/scenarios/README.md)
 python -m simulation.run               # (s,Q), (s,S), (R,S) policies replayed over 2022 (costs: data/inventory_costs.csv)
 python -m simulation.mip_planner       # free-form ordering MIP (settings in the CONFIG block at the top of the file)
 python -m simulation.mip_planner --mode both --parallel   # whole-year and rolling MIPs, as in results/

@@ -1,0 +1,6 @@
+Site,Product,ADI_H2_2021,level_var,level_rho,level_slope,method,blocks_28d_var,weeks,share_below_P10,share_below_P50,share_below_P90,share_in_P10_P90,forecast_2022_total,scenario_mean_total,scenario_P10_total,scenario_P90_total
+W1,P1,1.0706,0.1032,0.05,0.0,regular (forecast x error blocks x level),0.0955,44,0.1818,0.7045,0.8864,0.7045,598837.1513,619177.2,564934.6,695950.1
+W2,P1,1.0898,0.0988,0.05,0.0002,regular (forecast x error blocks x level),0.0644,44,0.2955,0.6818,0.9545,0.6591,653064.3982,673933.98,571075.7,825556.9
+W3,P1,1.0643,0.065,0.05,0.0,regular (forecast x error blocks x level),0.0602,44,0.4318,0.7273,0.9091,0.4773,610258.2972,648799.1,603418.6,701896.7
+W4,P1,1.103,0.0822,0.05,0.0,regular (forecast x error blocks x level),0.058,44,0.2955,0.8182,0.9318,0.6364,584969.1007,621913.4,571218.6,677144.5
+W5,P1,1.0769,0.0351,0.05,0.0,regular (forecast x error blocks x level),0.0409,44,0.3182,0.7955,0.9318,0.6136,458080.3388,486027.8,449755.4,522977.4
