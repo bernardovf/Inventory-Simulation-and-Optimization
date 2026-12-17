@@ -1,0 +1,17 @@
+Site,Product,ADI_H2_2021,level_var,level_rho,level_slope,method,blocks_28d_var,weeks,share_below_P10,share_below_P50,share_below_P90,share_in_P10_P90,forecast_2022_total,scenario_mean_total,scenario_P10_total,scenario_P90_total,tsb_p,tsb_size,size_pool
+end_of_life,P1,1.0,0.0393,0.8718,0.0002,regular (forecast x error blocks x level),0.0195,52,0.9615,1.0,1.0,0.0385,166394.4538,172462.98,129144.0,215990.7,,,
+erratic,P1,1.0341,0.0606,0.0632,0.0,regular (forecast x error blocks x level),0.041,52,0.1731,0.5577,0.8462,0.6731,320154.5215,336544.52,313510.8,364026.6,,,
+intermittent,P1,4.0444,0.1289,0.1218,0.0,intermittent (TSB Bernoulli x past sizes x level),0.1744,52,0.0192,0.5,0.9038,0.8846,12013.6443,11873.0,10461.4,13207.7,0.2351,140.3851,28.0
+level_drop,P1,1.0,0.0029,0.05,0.0,regular (forecast x error blocks x level),0.0027,52,0.8846,0.9231,0.9615,0.0769,351164.6476,354468.86,347658.9,361288.3,,,
+level_shift,P1,1.0,0.0017,0.05,0.0,regular (forecast x error blocks x level),0.0013,52,0.0962,0.1154,0.1538,0.0577,221131.3936,219789.1,212059.6,227147.2,,,
+lumpy,P1,4.6667,0.5275,0.05,0.0004,intermittent (TSB Bernoulli x past sizes x level),0.4622,52,0.0769,0.4615,0.9038,0.8269,110762.7812,150274.58,92443.5,206255.6,0.2948,1422.2883,27.0
+new_product,P1,1.0,0.4798,0.95,0.0036,regular (forecast x error blocks x level),0.1423,52,0.0,0.0385,1.0,1.0,287988.8919,353812.32,97256.7,698101.6,,,
+promo_spikes,P1,1.0,0.237,0.4715,0.0,regular (forecast x error blocks x level),0.13,52,0.0,0.2308,0.8462,0.8462,208374.9641,215085.28,154876.6,282653.4,,,
+random_walk,P1,1.0,0.0203,0.6927,0.0,regular (forecast x error blocks x level),0.0195,52,0.9808,1.0,1.0,0.0192,417796.5437,437171.84,402352.8,477504.4,,,
+seasonal_weekly,P1,1.0,0.0026,0.1952,0.0,regular (forecast x error blocks x level),0.0022,52,0.25,0.7308,0.9615,0.7115,299792.9226,314676.42,307856.2,323415.1,,,
+seasonal_weekly_yearly,P1,1.0,0.2193,0.95,0.0016,regular (forecast x error blocks x level),0.0437,52,0.0,0.1731,0.5385,0.5385,161912.0964,161785.9,62630.6,304934.5,,,
+seasonal_yearly,P1,1.0,0.369,0.95,0.0019,regular (forecast x error blocks x level),0.0689,52,0.1154,0.5385,0.9808,0.8654,507431.4914,470255.86,155047.5,870282.8,,,
+slow_moving,P1,2.4595,0.0783,0.5197,0.0,intermittent (TSB Bernoulli x past sizes x level),0.0675,52,0.1538,0.7692,0.9615,0.8077,204.6191,207.62,185.4,230.0,0.4403,1.2973,49.0
+smooth,P1,1.0,0.0028,0.1933,0.0,regular (forecast x error blocks x level),0.0034,52,0.1346,0.4038,0.9615,0.8269,373483.0805,367576.4,360676.1,374188.9,,,
+trend_down,P1,1.0,0.0019,0.1218,0.0,regular (forecast x error blocks x level),0.0026,52,0.8654,0.9231,1.0,0.1346,345036.5108,336783.78,332567.6,341491.1,,,
+trend_up,P1,1.0,0.0024,0.3832,0.0,regular (forecast x error blocks x level),0.0025,52,0.0192,0.0577,0.2115,0.1923,304298.1906,312557.82,306698.0,318136.3,,,
