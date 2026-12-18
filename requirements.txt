@@ -1,5 +1,9 @@
 numpy>=1.26
+scipy>=1.11
 pandas>=2.1
 scikit-learn>=1.4
 matplotlib>=3.8
 pytest>=8
+pulp>=2.8,<3
+highspy>=1.7
+# optional, for SOLVER = "gurobi" in simulation/mip_planner.py: gurobipy>=11

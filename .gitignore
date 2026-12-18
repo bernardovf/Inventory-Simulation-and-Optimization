@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+gurobi_cloud.json
+gurobi_cloud.json.txt
+gurobi_cloud.txt
