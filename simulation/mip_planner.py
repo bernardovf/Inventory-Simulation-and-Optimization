@@ -173,10 +173,26 @@ def close_gurobi_env():
         _GUROBI_ENV = None
 
 
-def _solve(prob: pulp.LpProblem, time_limit: float, gap: float, msg: bool):
-    """Solve with the configured solver; return (status text, best bound)."""
+class _HiGHSWarm(pulp.HiGHS):
+    """HiGHS (highspy) that starts from the variables' current values (``setInitialValue``)."""
+
+    def callSolver(self, lp):
+        import highspy
+
+        sol = highspy.HighsSolution()
+        sol.col_value = [float(v.varValue or 0.0) for v in lp.variables()]  # same order as the columns
+        sol.value_valid = True
+        lp.solverModel.setSolution(sol)
+        super().callSolver(lp)
+
+
+def _solve(prob: pulp.LpProblem, time_limit: float, gap: float, msg: bool, warm_start: bool = False):
+    """Solve with the configured solver; return (status text, best bound).
+
+    ``warm_start=True`` hands the solver the variables' current values as a first solution.
+    """
     if _SOLVER == "gurobi":
-        solver = pulp.GUROBI(msg=msg, timeLimit=time_limit, gapRel=gap, env=gurobi_env(), OutputFlag=int(msg))
+        solver = pulp.GUROBI(msg=msg, timeLimit=time_limit, gapRel=gap, env=gurobi_env(), OutputFlag=int(msg), warmStart=warm_start)
         prob.solve(solver)
         m = prob.solverModel
         status = {2: "Optimal", 9: "Time limit reached", 3: "Infeasible", 5: "Unbounded"}.get(m.Status, f"Gurobi status {m.Status}")
@@ -186,7 +202,7 @@ def _solve(prob: pulp.LpProblem, time_limit: float, gap: float, msg: bool):
         return status, bound
     if _SOLVER != "highs":
         raise ValueError(f"SOLVER must be 'highs' or 'gurobi', not {_SOLVER!r}")
-    solver = pulp.HiGHS(msg=msg, timeLimit=time_limit, threads=1, gapRel=gap, **({} if msg else {"log_to_console": False, "output_flag": False}))
+    solver = (_HiGHSWarm if warm_start else pulp.HiGHS)(msg=msg, timeLimit=time_limit, threads=1, gapRel=gap, **({} if msg else {"log_to_console": False, "output_flag": False}))
     prob.solve(solver)
     hs = prob.solverModel
     # PuLP passes the objective constant to HiGHS as an offset, so the bound is comparable
