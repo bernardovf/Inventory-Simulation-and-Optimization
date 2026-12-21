@@ -60,7 +60,9 @@ columns, policy parameters blank), `mip_orders.csv`, `all_strategies_simulation.
 order plan (which days to order and how much) is one set of decisions shared by all 50
 demand and lead-time scenarios from `forecasting.scenarios`; stock and lost sales are
 worked out per scenario, and the objective is the expected holding + ordering +
-lost-sales cost. `--min-fill-rate 0.97` also requires that fill rate in every scenario.
+lost-sales cost. `--min-fill-rate 0.97` also requires that fill rate, by default over all
+scenarios together (`--fill-rate-mode average`); `--fill-rate-mode per-scenario` requires it
+in every scenario, a worst case that needs much more stock.
 The plan is checked on 200 fresh hold-out scenarios next to the three policies and the
 deterministic "MIP whole year" plans, and replayed on actual 2022. Settings are in the
 CONFIG block at the top of the file (`SOLVER = "gurobi"` works as in `mip_planner`).

@@ -2,7 +2,8 @@
 
     python -m simulation.stochastic_mip                         # every site, 50 scenarios, 300 s per site
     python -m simulation.stochastic_mip --sites W1 --time-limit 60
-    python -m simulation.stochastic_mip --min-fill-rate 0.97    # also require 97% fill in every scenario
+    python -m simulation.stochastic_mip --min-fill-rate 0.97    # also require 97% fill over all scenarios together
+    python -m simulation.stochastic_mip --min-fill-rate 0.97 --fill-rate-mode per-scenario   # ... in every scenario
     DEMAND_DATASET=synthetic python -m simulation.stochastic_mip --parallel
 
 Same idea as "MIP whole year" in :mod:`simulation.mip_planner` (one plan for all of
@@ -22,15 +23,18 @@ scenarios from :mod:`forecasting.scenarios` (``results/scenarios/scenarios_2022.
     s.t. I_{s,t} = I_{s,t-1} + sum_{j : j + L_{s,j} = t} q_j - d_{s,t} + u_{s,t}   (every s, t)
          0 <= u_{s,t} <= d_{s,t},  I_{s,t} >= 0,  I_{s,-1} = opening stock
          0 <= q_t <= M_t * y_t,  y_t binary
-         optional: sum_t u_{s,t} <= (1 - fill) * sum_t d_{s,t}                      (every s)
+         optional, "average":      sum_s sum_t u_{s,t} <= (1 - fill) * sum_s sum_t d_{s,t}   (one constraint)
+                   "per-scenario": sum_t u_{s,t} <= (1 - fill) * sum_t d_{s,t}               (every s)
 
 Unmet demand is lost (as in the simulation), ``h``, ``K``, ``p`` come from
 ``data/inventory_costs.csv`` and the opening stock from ``data/initial_inventory.csv``.
 ``M_t`` is the most any scenario demands in the ``MAX_COVER_DAYS`` (60) days after the
 order; if an order reaches it, the site is solved again with twice the days.
 
-The objective is the **expected** cost over the scenarios. With ``--min-fill-rate`` every
-scenario must also reach that fill rate (a hard, per-scenario service level).
+The objective is the **expected** cost over the scenarios. With ``--min-fill-rate`` the plan
+must also reach that fill rate: by default over all scenarios together (``--fill-rate-mode
+average``: total demand met / total demand, so a bad scenario can be offset by good ones),
+or in every single scenario (``per-scenario``: a worst case, which costs far more stock).
 
 How the plan is judged, all with the same costs:
 
@@ -94,7 +98,8 @@ SITES = None                 # None = all sites, or a list such as ["W1", "W3"]
 N_SCENARIOS = None           # None = every scenario in the file (50), or fewer for a quick run
 TIME_LIMIT = 300             # seconds per site
 GAP = 0.005                  # stop when proven within this relative gap (0.5%)
-MIN_FILL_RATE = None         # e.g. 0.97 = every scenario must reach 97% fill rate; None = expected cost only
+MIN_FILL_RATE = None         # e.g. 0.97 = require 97% fill rate; None = expected cost only
+FILL_RATE_MODE = "average"   # "average": over all scenarios together; "per-scenario": in every scenario
 MAX_COVER_DAYS = 60          # big-M: an order never exceeds the most demand any scenario has in this many days
 EVAL_SCENARIOS = 200         # fresh hold-out scenarios per site for the out-of-sample check (0 = skip)
 EVAL_SEED = 2023             # their seed (the MIP's scenarios use 2022)
@@ -138,12 +143,15 @@ def holdout_scenarios(history: pd.Series, mean_lt: float, std_lt: float, n: int,
 
 def solve_stochastic(D: np.ndarray, L: np.ndarray, init: float, cost, time_limit: float, gap: float = GAP,
                      min_fill: float | None = None, max_cover_days: int = MAX_COVER_DAYS, msg: bool = False,
-                     starts: list[np.ndarray] | None = None):
+                     starts: list[np.ndarray] | None = None, fill_mode: str = FILL_RATE_MODE):
     """Solve the two-stage MIP. Returns ``(orders, info)``.
 
     ``orders[t]`` is the quantity to order at the end of day ``t`` (0 = none); ``info`` has
     the objective (expected cost), bound, gap, status, the per-scenario stock ``I`` and
     lost demand ``u`` (arrays ``N x n``) and how many orders reached their big-M.
+
+    ``min_fill`` with ``fill_mode`` "average" bounds total lost demand over all scenarios by
+    ``(1 - min_fill)`` x total demand; "per-scenario" applies that bound to every scenario.
 
     ``starts``: candidate order plans (same shape as ``orders``), e.g. the deterministic
     plans. The cheapest one on these scenarios that fits the model is handed to the solver
@@ -151,6 +159,8 @@ def solve_stochastic(D: np.ndarray, L: np.ndarray, init: float, cost, time_limit
     """
     N, n = D.shape
     h, K, p = float(cost.holding_cost_per_unit_day), float(cost.ordering_cost), float(cost.stockout_cost_per_unit)
+    if fill_mode not in ("average", "per-scenario"):
+        raise ValueError(f"fill_mode must be 'average' or 'per-scenario', not {fill_mode!r}")
     prob = pulp.LpProblem("stochastic_plan", pulp.LpMinimize)
     cs = np.concatenate([np.zeros((N, 1)), np.cumsum(D, axis=1)], axis=1)
     # an order placed at the end of day t serves days t+1 onwards
@@ -170,10 +180,12 @@ def solve_stochastic(D: np.ndarray, L: np.ndarray, init: float, cost, time_limit
         for t in range(n):
             prev = I[s][t - 1] if t else float(init)
             prob += I[s][t] == prev + pulp.lpSum(arrivals[t]) - float(D[s, t]) + u[s][t]
-        if min_fill is not None:
+        if min_fill is not None and fill_mode == "per-scenario":
             prob += pulp.lpSum(u[s]) <= (1 - min_fill) * float(D[s].sum())
+    if min_fill is not None and fill_mode == "average":
+        prob += pulp.lpSum(u[s][t] for s in range(N) for t in range(n)) <= (1 - min_fill) * float(D.sum())
     prob += K * pulp.lpSum(y.values()) + (1.0 / N) * pulp.lpSum(h * I[s][t] + p * u[s][t] for s in range(N) for t in range(n))
-    start = _best_start(starts or [], D, L, init, cost, ordered, M, min_fill)
+    start = _best_start(starts or [], D, L, init, cost, ordered, M, min_fill, fill_mode)
     if start is not None:
         o, runs = start
         for t in ordered:
@@ -199,7 +211,7 @@ def solve_stochastic(D: np.ndarray, L: np.ndarray, init: float, cost, time_limit
     return orders, info
 
 
-def _best_start(starts, D, L, init, cost, ordered, M, min_fill):
+def _best_start(starts, D, L, init, cost, ordered, M, min_fill, fill_mode=FILL_RATE_MODE):
     """The cheapest candidate plan that the model accepts, with its replay on every scenario."""
     best, best_cost = None, np.inf
     allowed = np.zeros(D.shape[1], bool)
@@ -210,8 +222,13 @@ def _best_start(starts, D, L, init, cost, ordered, M, min_fill):
         if any(o[t] > M[t] for t in ordered):
             continue
         runs = [replay_fixed_orders(D[s], o, L[s], init) for s in range(len(D))]
-        if min_fill is not None and min(r.met.sum() / max(r.demand.sum(), 1e-9) for r in runs) < min_fill:
-            continue
+        if min_fill is not None:
+            if fill_mode == "per-scenario":
+                fill = min(r.met.sum() / max(r.demand.sum(), 1e-9) for r in runs)
+            else:
+                fill = sum(r.met.sum() for r in runs) / max(sum(r.demand.sum() for r in runs), 1e-9)
+            if fill < min_fill:
+                continue
         c = np.mean([cost_of(r, cost)["total"] for r in runs])
         if c < best_cost:
             best, best_cost = (o, runs), c
@@ -240,11 +257,11 @@ def deterministic_plans(path: Path, site: str, product: str, n: int) -> dict[str
     return out
 
 
-def solve_job(D, L, init, cost, time_limit, gap, min_fill, max_cover_days, msg, solver, starts=None):
+def solve_job(D, L, init, cost, time_limit, gap, min_fill, max_cover_days, msg, solver, starts=None, fill_mode=FILL_RATE_MODE):
     mip_planner._SOLVER = solver  # also set in worker processes
     t0 = time.time()
     while True:
-        orders, info = solve_stochastic(D, L, init, cost, time_limit, gap, min_fill, max_cover_days, msg, starts)
+        orders, info = solve_stochastic(D, L, init, cost, time_limit, gap, min_fill, max_cover_days, msg, starts, fill_mode)
         if not info["at_big_m"] or max_cover_days >= D.shape[1]:
             break
         max_cover_days *= 2  # an order hit the cap (e.g. a slow mover worth ordering once a year): allow more and re-solve
@@ -260,7 +277,9 @@ def main(argv=None):
     ap.add_argument("--n-scenarios", type=int, default=N_SCENARIOS, help="use only the first N scenarios")
     ap.add_argument("--time-limit", type=float, default=TIME_LIMIT, help="seconds per site")
     ap.add_argument("--gap", type=float, default=GAP)
-    ap.add_argument("--min-fill-rate", type=float, default=MIN_FILL_RATE, help="fill rate every scenario must reach")
+    ap.add_argument("--min-fill-rate", type=float, default=MIN_FILL_RATE, help="fill rate the plan must reach (see --fill-rate-mode)")
+    ap.add_argument("--fill-rate-mode", choices=["average", "per-scenario"], default=FILL_RATE_MODE,
+                    help="average: over all scenarios together (default); per-scenario: in every scenario")
     ap.add_argument("--max-cover-days", type=int, default=MAX_COVER_DAYS)
     ap.add_argument("--eval-scenarios", type=int, default=EVAL_SCENARIOS, help="hold-out scenarios per site (0 = skip)")
     ap.add_argument("--eval-seed", type=int, default=EVAL_SEED)
@@ -313,7 +332,7 @@ def _main(args):
         # the deterministic plans, and the same plans with every order 10-30% larger (a hedge against high demand)
         starts = [o * f for o in c["deterministic"].values() for f in (1.0, 1.1, 1.2, 1.3)]
         call = (c["D"], c["L"], c["init"], c["cost"], args.time_limit, args.gap, args.min_fill_rate, args.max_cover_days,
-                args.verbose and not pool, args.solver, starts if args.warm_start else None)
+                args.verbose and not pool, args.solver, starts if args.warm_start else None, args.fill_rate_mode)
         print(f"--- solving {series}: {len(c['D'])} scenarios x {n} days (time limit {args.time_limit:g} s, gap {args.gap:.1%})", flush=True)
         jobs[series] = pool.submit(solve_job, *call) if pool else solve_job(*call)
 
@@ -403,7 +422,9 @@ def write_markdown(summ: pd.DataFrame, hold: pd.DataFrame, args, last_day: pd.Ti
         f"(days and quantities) is shared by all {int(summ.scenarios.iloc[0])} demand and lead-time scenarios in "
         f"`{args.scenarios.name}`; stock and lost sales are worked out per scenario, and the MIP minimizes the expected "
         "holding + ordering + lost-sales cost"
-        + (f", with at least {args.min_fill_rate:.0%} fill rate in every scenario" if args.min_fill_rate else "")
+        + ((f", with at least {args.min_fill_rate:.1%} fill rate "
+            + ("in every scenario" if getattr(args, "fill_rate_mode", FILL_RATE_MODE) == "per-scenario" else "over all scenarios together"))
+           if args.min_fill_rate else "")
         + ". The plan is then executed unchanged. Costs are `data/inventory_costs.csv`; unmet demand is lost.\n\n"
         "## Solve and in-sample result\n\n" + _md(mip) + "\n\n"
         "\"Expected cost (MIP)\" is the cost the MIP sees on its own scenarios; \"hold-out cost\" is the same plan on fresh "

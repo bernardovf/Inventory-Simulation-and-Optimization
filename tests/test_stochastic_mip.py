@@ -37,15 +37,46 @@ def test_one_plan_for_all_scenarios_beats_a_one_scenario_plan(scenarios):
     assert all_info["objective"] <= cost_first + 1.0
 
 
-def test_min_fill_rate_holds_in_every_scenario(scenarios):
+@pytest.fixture(scope="module")
+def fill_plans(scenarios):
+    """Plans with cheap lost sales: none, an average fill-rate floor, a per-scenario floor."""
     D, L = scenarios
     cheap = COST.copy()
     cheap["stockout_cost_per_unit"] = 0.05  # losing sales is cheap, so only the constraint keeps the fill rate up
-    free, _ = solve_stochastic(D, L, 800.0, cheap, time_limit=30, gap=1e-6)
-    orders, _ = solve_stochastic(D, L, 800.0, cheap, time_limit=30, gap=1e-6, min_fill=0.9)
-    fill = lambda o, s: replay_fixed_orders(D[s], o, L[s], 800.0).met.sum() / D[s].sum()  # noqa: E731
-    assert min(fill(free, s) for s in range(len(D))) < 0.9
-    assert min(fill(orders, s) for s in range(len(D))) >= 0.9 - 1e-3
+    kw = dict(time_limit=30, gap=1e-6)
+    return {
+        "free": solve_stochastic(D, L, 800.0, cheap, **kw),
+        "average": solve_stochastic(D, L, 800.0, cheap, min_fill=0.9, fill_mode="average", **kw),
+        "per-scenario": solve_stochastic(D, L, 800.0, cheap, min_fill=0.9, fill_mode="per-scenario", **kw),
+    }
+
+
+def _fills(D, L, orders):
+    runs = [replay_fixed_orders(D[s], orders, L[s], 800.0) for s in range(len(D))]
+    return [r.met.sum() / r.demand.sum() for r in runs], sum(r.met.sum() for r in runs) / D.sum()
+
+
+def test_min_fill_rate_per_scenario_holds_in_every_scenario(scenarios, fill_plans):
+    D, L = scenarios
+    assert min(_fills(D, L, fill_plans["free"][0])[0]) < 0.9  # the floor binds
+    assert min(_fills(D, L, fill_plans["per-scenario"][0])[0]) >= 0.9 - 1e-3
+
+
+def test_min_fill_rate_average_holds_over_all_scenarios(scenarios, fill_plans):
+    D, L = scenarios
+    assert _fills(D, L, fill_plans["free"][0])[1] < 0.9  # the floor binds
+    assert _fills(D, L, fill_plans["average"][0])[1] >= 0.9 - 1e-3
+
+
+def test_average_fill_rate_is_cheaper_than_per_scenario(fill_plans):
+    """The average floor is a relaxation of the per-scenario one, so it can only cost less (both solved to optimality)."""
+    assert fill_plans["average"][1]["objective"] <= fill_plans["per-scenario"][1]["objective"] + 1e-6
+
+
+def test_unknown_fill_rate_mode_raises(scenarios):
+    D, L = scenarios
+    with pytest.raises(ValueError):
+        solve_stochastic(D, L, 800.0, COST, time_limit=5, min_fill=0.9, fill_mode="median")
 
 
 def test_infeasible_fill_rate_raises(scenarios):
