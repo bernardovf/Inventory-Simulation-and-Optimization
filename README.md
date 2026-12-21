@@ -48,7 +48,8 @@ Date, Demand, Demand Met, Demand Unmet, Inventory) and `SUMMARY.md`.
 `python -m simulation.mip_planner` drops the fixed policies. "MIP whole year" solves one
 lot-sizing MIP per site over all of 2022 with the forecast made on 31 Dec 2021 and
 executes that order plan unchanged. "MIP" (rolling) re-plans daily: every day the MIP plans orders for the next 28 days from that day's forecast and the average lead
-time (holding, fixed ordering and lost-sales costs, optional safety-stock floor), and
+time (holding, fixed ordering and lost-sales costs, optional safety-stock floor, optional
+`--min-fill-rate` on forecast demand), and
 only today's order is placed. The orders are replayed against actual 2022 demand with
 the same random lead times as the policies. Outputs: `mip_simulation.csv` (same
 columns, policy parameters blank), `mip_orders.csv`, `all_strategies_simulation.csv`,

@@ -196,8 +196,9 @@ def solve_stochastic(D: np.ndarray, L: np.ndarray, init: float, cost, time_limit
                 I[s][t].setInitialValue(r.inventory[t])
                 u[s][t].setInitialValue(r.unmet[t])
     status, bound = mip_planner._solve(prob, time_limit, gap, msg, warm_start=start is not None)
-    if "infeasible" in status.lower() or any(v.value() is None for v in y.values()):
-        raise RuntimeError(f"stochastic MIP found no solution: {status}")
+    # sol_status 0: the solver stopped (e.g. at the time limit) before finding any plan; HiGHS then reports zeros
+    if "infeasible" in status.lower() or prob.sol_status == pulp.LpSolutionNoSolutionFound or any(v.value() is None for v in y.values()):
+        raise RuntimeError(f"stochastic MIP found no solution: {status} (raise the time limit?)")
     orders = np.zeros(n)
     for t in ordered:
         if y[t].value() > 0.5:
