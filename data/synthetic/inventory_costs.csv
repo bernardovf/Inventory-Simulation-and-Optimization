@@ -1,0 +1,17 @@
+Plant,Material_Number,unit_cost,holding_cost_rate_annual,ordering_cost,stockout_cost_per_unit,is_placeholder
+smooth,P1,10,0.25,250,5,True
+erratic,P1,10,0.25,250,5,True
+intermittent,P1,10,0.25,250,5,True
+lumpy,P1,10,0.25,250,5,True
+slow_moving,P1,10,0.25,250,5,True
+seasonal_weekly,P1,10,0.25,250,5,True
+seasonal_yearly,P1,10,0.25,250,5,True
+seasonal_weekly_yearly,P1,10,0.25,250,5,True
+trend_up,P1,10,0.25,250,5,True
+trend_down,P1,10,0.25,250,5,True
+random_walk,P1,10,0.25,250,5,True
+level_shift,P1,10,0.25,250,5,True
+level_drop,P1,10,0.25,250,5,True
+promo_spikes,P1,10,0.25,250,5,True
+new_product,P1,10,0.25,250,5,True
+end_of_life,P1,10,0.25,250,5,True

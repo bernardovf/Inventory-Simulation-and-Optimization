@@ -1,12 +1,34 @@
-"""Load data/demand.csv into a dense daily panel (one column per plant/material)."""
+"""Load the demand file into a dense daily panel (one column per plant/material).
+
+Which data set every script uses is set by ``DATASET`` below (one switch for the
+forecasting, safety-stock, policy and MIP scripts).
+"""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEMAND_CSV = REPO_ROOT / "data" / "demand.csv"
+
+# =============================================================================
+# CONFIG: which data set to read.
+#   "real"       -> data/ (the real P1 demand at W1-W5)
+#   "synthetic"  -> data/synthetic/: one site per demand pattern (smooth, lumpy, ...), product P1
+# See data/synthetic/PATTERNS.md for the list (python -m synthetic.generate).
+# The environment variable DEMAND_DATASET, if set, overrides this value.
+# =============================================================================
+DATASET = "real"
+# =============================================================================
+
+DATASET = os.environ.get("DEMAND_DATASET", DATASET)
+DATA_DIR = REPO_ROOT / "data" if DATASET == "real" else REPO_ROOT / "data" / DATASET
+# Results of a synthetic data set go to results/synthetic/ so the real ones are kept.
+RESULTS_DIR = REPO_ROOT / "results" if DATASET == "real" else REPO_ROOT / "results" / DATASET
+if not (DATA_DIR / "demand.csv").exists():
+    raise FileNotFoundError(f"DATASET={DATASET!r}: no {DATA_DIR / 'demand.csv'} (run python -m synthetic.generate?)")
+DEMAND_CSV = DATA_DIR / "demand.csv"
 
 
 def load_demand(path: Path | str = DEMAND_CSV, end: str | None = None) -> pd.DataFrame:

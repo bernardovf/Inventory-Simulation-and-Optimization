@@ -1,0 +1,49 @@
+site,family,period,mean_daily,ADI,CV2,SB_class
+smooth,Syntetos-Boylan,2021-2022,1002.036,1.0,0.063,smooth
+smooth,Syntetos-Boylan,2021,996.359,1.0,0.064,smooth
+smooth,Syntetos-Boylan,2022,1007.712,1.0,0.061,smooth
+erratic,Syntetos-Boylan,2021-2022,888.004,1.037,1.227,erratic
+erratic,Syntetos-Boylan,2021,898.89,1.037,1.343,erratic
+erratic,Syntetos-Boylan,2022,877.118,1.037,1.105,erratic
+intermittent,Syntetos-Boylan,2021-2022,33.073,3.687,0.122,intermittent
+intermittent,Syntetos-Boylan,2021,32.962,3.614,0.143,intermittent
+intermittent,Syntetos-Boylan,2022,33.184,3.763,0.101,intermittent
+lumpy,Syntetos-Boylan,2021-2022,401.474,3.65,1.392,lumpy
+lumpy,Syntetos-Boylan,2021,433.471,3.802,1.581,lumpy
+lumpy,Syntetos-Boylan,2022,369.477,3.51,1.025,lumpy
+slow_moving,Low volume,2021-2022,0.456,2.797,0.156,intermittent
+slow_moving,Low volume,2021,0.493,2.626,0.158,intermittent
+slow_moving,Low volume,2022,0.419,2.992,0.152,intermittent
+seasonal_weekly,Seasonal,2021-2022,825.662,1.0,0.178,smooth
+seasonal_weekly,Seasonal,2021,832.542,1.0,0.176,smooth
+seasonal_weekly,Seasonal,2022,818.781,1.0,0.18,smooth
+seasonal_yearly,Seasonal,2021-2022,809.749,1.0,0.269,smooth
+seasonal_yearly,Seasonal,2021,810.523,1.0,0.275,smooth
+seasonal_yearly,Seasonal,2022,808.975,1.0,0.264,smooth
+seasonal_weekly_yearly,Seasonal,2021-2022,744.274,1.0,0.323,smooth
+seasonal_weekly_yearly,Seasonal,2021,745.003,1.0,0.318,smooth
+seasonal_weekly_yearly,Seasonal,2022,743.545,1.0,0.327,smooth
+trend_up,Trend,2021-2022,893.615,1.0,0.181,smooth
+trend_up,Trend,2021,636.318,1.0,0.121,smooth
+trend_up,Trend,2022,1150.912,1.0,0.081,smooth
+trend_down,Trend,2021-2022,911.726,1.0,0.175,smooth
+trend_down,Trend,2021,1174.981,1.0,0.077,smooth
+trend_down,Trend,2022,648.471,1.0,0.109,smooth
+random_walk,Trend,2021-2022,921.832,1.0,0.197,smooth
+random_walk,Trend,2021,1231.0,1.0,0.069,smooth
+random_walk,Trend,2022,612.663,1.0,0.106,smooth
+level_shift,Structural break,2021-2022,799.316,1.0,0.167,smooth
+level_shift,Structural break,2021,602.797,1.0,0.058,smooth
+level_shift,Structural break,2022,995.836,1.0,0.116,smooth
+level_drop,Structural break,2021-2022,769.675,1.0,0.193,smooth
+level_drop,Structural break,2021,992.249,1.0,0.063,smooth
+level_drop,Structural break,2022,547.101,1.0,0.226,smooth
+promo_spikes,Events,2021-2022,697.611,1.0,0.897,erratic
+promo_spikes,Events,2021,668.436,1.0,0.888,erratic
+promo_spikes,Events,2022,726.786,1.0,0.899,erratic
+new_product,Life cycle,2021-2022,636.386,1.179,0.362,smooth
+new_product,Life cycle,2021,278.307,1.437,0.617,lumpy
+new_product,Life cycle,2022,994.466,1.0,0.133,smooth
+end_of_life,Life cycle,2021-2022,453.799,1.587,0.228,intermittent
+end_of_life,Life cycle,2021,823.86,1.0,0.139,smooth
+end_of_life,Life cycle,2022,83.737,3.842,0.104,intermittent
