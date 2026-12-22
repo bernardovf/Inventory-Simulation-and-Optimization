@@ -9,7 +9,7 @@
 Same idea as "MIP whole year" in :mod:`simulation.mip_planner` (one plan for all of
 2022, decided at the end of 31 Dec 2021 and executed unchanged), but instead of one
 forecast and the average lead time, the MIP sees the 50 demand and lead-time
-scenarios from :mod:`forecasting.scenarios` (``results/scenarios/scenarios_2022.csv``).
+scenarios from :mod:`forecasting.scenarios` (``<dataset>/data/scenarios_training.csv``).
 
 * **First stage** (shared by every scenario, decided now): for each day ``t`` of 2022,
   ``y_t`` (1 = place an order at the end of day ``t``) and ``q_t`` (its quantity).
@@ -27,7 +27,7 @@ scenarios from :mod:`forecasting.scenarios` (``results/scenarios/scenarios_2022.
                    "per-scenario": sum_t u_{s,t} <= (1 - fill) * sum_t d_{s,t}               (every s)
 
 Unmet demand is lost (as in the simulation), ``h``, ``K``, ``p`` come from
-``data/inventory_costs.csv`` and the opening stock from ``data/initial_inventory.csv``.
+``<dataset>/data/inventory_costs.csv`` and the opening stock from ``<dataset>/data/initial_inventory.csv``.
 ``M_t`` is the most any scenario demands in the ``MAX_COVER_DAYS`` (60) days after the
 order; if an order reaches it, the site is solved again with twice the days.
 
@@ -42,16 +42,19 @@ How the plan is judged, all with the same costs:
 * **hold-out**: ``EVAL_SCENARIOS`` (200) fresh scenarios from the same generator with
   another seed, never seen by the MIP. The plan is replayed on each, next to the three
   policies of :mod:`simulation.run` (same 2021-based parameters) and the deterministic
-  "MIP whole year" plans (read from ``results/simulation/mip_solution_whole_year.csv``
+  "MIP whole year" plans (read from ``<dataset>/results/details/simulation/mip_solution_whole_year.csv``
   when it is there). This is the fair comparison: in-sample cost flatters the MIP;
 * **actual 2022**: one replay against real demand with the same lead-time draws as the
   policies and the other MIPs.
 
-Outputs in ``results/stochastic/`` (``results/synthetic/stochastic/`` for synthetic data):
+Outputs in ``<dataset>/results/details/stochastic/``:
 ``stochastic_orders.csv`` (the plan), ``stochastic_solution.csv`` (per day: order, and
 the stock and lost demand across scenarios: mean, P5, P95), ``stochastic_simulation.csv``
 (replay on actual 2022, same columns as ``policy_simulation.csv``), ``holdout_costs.csv``
 (cost per hold-out scenario and strategy), ``stochastic_summary.csv`` and ``STOCHASTIC.md``.
+The run ends by rebuilding the four result tables in ``<dataset>/results/``
+(:mod:`simulation.results_tables`): this plan and the deterministic one, on the point
+forecast, every training and testing scenario and actual 2022, with costs.
 """
 from __future__ import annotations
 
@@ -72,7 +75,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
 
 from forecasting import evaluate as ev
 from forecasting import scenarios as scen
-from forecasting.data import RESULTS_DIR, load_demand
+from forecasting.data import DATASET, DEFAULT_SITES, DETAILS_DIR, RESULTS_DIR, load_demand
 from forecasting.run_validation import VALIDATION_START, _md
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, sample_lead_times
 
@@ -94,7 +97,7 @@ from .run import (
 # CONFIG: used when you run this file with no arguments (e.g. PyCharm's Run button).
 # Command-line arguments, if given, override these values.
 # =============================================================================
-SITES = None                 # None = all sites, or a list such as ["W1", "W3"]
+SITES = DEFAULT_SITES        # W1-W5, or SYNTHETIC_SITES of forecasting/data.py; or a list such as ["W1", "W3"]
 N_SCENARIOS = None           # None = every scenario in the file (50), or fewer for a quick run
 TIME_LIMIT = 300             # seconds per site
 GAP = 0.005                  # stop when proven within this relative gap (0.5%)
@@ -107,9 +110,9 @@ WARM_START = True            # start from the best deterministic "MIP whole year
 PARALLEL = False             # True = solve 3 sites at a time (solver logs hidden)
 VERBOSE = False              # True = show the HiGHS log (only when PARALLEL is False)
 SOLVER = "highs"             # "highs" or "gurobi" (credentials as in simulation/mip_planner.py)
-SCENARIOS_CSV = RESULTS_DIR / "scenarios" / "scenarios_2022.csv"
-DETERMINISTIC_CSV = RESULTS_DIR / "simulation" / "mip_solution_whole_year.csv"
-OUT_DIR = RESULTS_DIR / "stochastic"
+SCENARIOS_CSV = scen.SCENARIOS_CSV
+DETERMINISTIC_CSV = DETAILS_DIR / "simulation" / "mip_solution_whole_year.csv"
+OUT_DIR = DETAILS_DIR / "stochastic"
 # =============================================================================
 
 LABEL = "Stochastic MIP"
@@ -403,6 +406,15 @@ def _main(args):
     if len(hold):
         hold.round(2).to_csv(args.out / "holdout_costs.csv", index=False)
     write_markdown(summ, hold, args, sim.index[-1])
+
+    from . import results_tables  # it imports this module
+
+    # next to the other outputs when --out is given, so a trial run does not replace the main tables
+    results_tables.build(
+        out=RESULTS_DIR if args.out == OUT_DIR else args.out, deterministic=args.deterministic,
+        stochastic=args.out / "stochastic_solution.csv", scenarios=args.scenarios, costs=args.costs, lead_times=args.lead_times,
+        initial_inventory=args.initial_inventory, sites=[c["site"] for c in sites.values()], n_scenarios=args.n_scenarios,
+        eval_scenarios=args.eval_scenarios, eval_seed=args.eval_seed, seed=args.seed)
     return summ, hold
 
 
@@ -426,7 +438,7 @@ def write_markdown(summ: pd.DataFrame, hold: pd.DataFrame, args, last_day: pd.Ti
         + ((f", with at least {args.min_fill_rate:.1%} fill rate "
             + ("in every scenario" if getattr(args, "fill_rate_mode", FILL_RATE_MODE) == "per-scenario" else "over all scenarios together"))
            if args.min_fill_rate else "")
-        + ". The plan is then executed unchanged. Costs are `data/inventory_costs.csv`; unmet demand is lost.\n\n"
+        + f". The plan is then executed unchanged. Costs are `{DATASET}/data/inventory_costs.csv`; unmet demand is lost.\n\n"
         "## Solve and in-sample result\n\n" + _md(mip) + "\n\n"
         "\"Expected cost (MIP)\" is the cost the MIP sees on its own scenarios; \"hold-out cost\" is the same plan on fresh "
         "scenarios. The difference is how much the plan is tuned to the particular scenarios it was given.\n\n"

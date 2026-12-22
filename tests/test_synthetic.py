@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from synthetic import generate as g
+from forecasting import synthetic as g
 
 
 def test_draws_are_reproducible():

@@ -14,20 +14,26 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # =============================================================================
 # CONFIG: which data set to read.
-#   "real"       -> data/ (the real P1 demand at W1-W5)
-#   "synthetic"  -> data/synthetic/: one site per demand pattern (smooth, lumpy, ...), product P1
-# See data/synthetic/PATTERNS.md for the list (python -m synthetic.generate).
+#   "provided"   -> provided/: the real P1 demand at W1-W5
+#   "synthetic"  -> synthetic/: one site per demand pattern (smooth, lumpy, ...), product P1
+# Each folder has data/ (the inputs) and results/ (the outputs).
+# See synthetic/data/PATTERNS.md for the patterns (python -m forecasting.synthetic).
 # The environment variable DEMAND_DATASET, if set, overrides this value.
 # =============================================================================
-DATASET = "real"
+DATASET = "provided"
+# Synthetic patterns that the two MIPs and the result tables cover. None = all 16, or any
+# names from PATTERNS.md. The demand file, forecasts and scenarios always have all 16.
+SYNTHETIC_SITES = ["erratic", "intermittent", "lumpy"]
 # =============================================================================
 
 DATASET = os.environ.get("DEMAND_DATASET", DATASET)
-DATA_DIR = REPO_ROOT / "data" if DATASET == "real" else REPO_ROOT / "data" / DATASET
-# Results of a synthetic data set go to results/synthetic/ so the real ones are kept.
-RESULTS_DIR = REPO_ROOT / "results" if DATASET == "real" else REPO_ROOT / "results" / DATASET
+DATASET = {"real": "provided"}.get(DATASET, DATASET)  # "real" is the old name of "provided"
+DEFAULT_SITES = SYNTHETIC_SITES if DATASET == "synthetic" else None  # None = every site
+DATA_DIR = REPO_ROOT / DATASET / "data"
+RESULTS_DIR = REPO_ROOT / DATASET / "results"  # results_model.csv, results_simulation_*.csv
+DETAILS_DIR = RESULTS_DIR / "details"          # everything else: forecasts, policies, MIP plans, reports
 if not (DATA_DIR / "demand.csv").exists():
-    raise FileNotFoundError(f"DATASET={DATASET!r}: no {DATA_DIR / 'demand.csv'} (run python -m synthetic.generate?)")
+    raise FileNotFoundError(f"DATASET={DATASET!r}: no {DATA_DIR / 'demand.csv'} (run python -m forecasting.synthetic?)")
 DEMAND_CSV = DATA_DIR / "demand.csv"
 
 

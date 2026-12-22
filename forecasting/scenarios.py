@@ -13,6 +13,10 @@ is one *possible 2022 demand path* around that forecast, built from how far actu
 demand strayed from the same model's forecasts during 2021. Scenarios are not
 alternative forecasts.
 
+The scenarios go to ``<dataset>/data/scenarios_training.csv`` (an input of
+``simulation.stochastic_mip``), the charts and calibration tables to
+``<dataset>/results/details/scenarios/``.
+
 How a path is built (per series and scenario)
 ---------------------------------------------
 Regular series (2021 ADI < 1.32)::
@@ -60,7 +64,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
     __package__ = "forecasting"
 
 from . import evaluate as ev
-from .data import DATASET, RESULTS_DIR, load_demand
+from .data import DATA_DIR, DATASET, DETAILS_DIR, load_demand
 from .models import TSB, Combination
 from .run_validation import VALIDATION_START, _md, _style
 from .safety_stock import load_lead_times, sample_lead_times
@@ -75,7 +79,8 @@ SHIFT_DAYS = 14             # peak shift drawn uniformly in -SHIFT_DAYS..+SHIFT_
 AMPLITUDE = (0.8, 1.2)      # amplitude scale drawn uniformly in this range
 # =============================================================================
 
-OUT_DIR = RESULTS_DIR / "scenarios"
+OUT_DIR = DETAILS_DIR / "scenarios"  # fan charts and calibration
+SCENARIOS_CSV = DATA_DIR / "scenarios_training.csv"  # the scenarios themselves: an input of the stochastic MIP
 WARMUP = 56                 # first backtest origin (day index in 2021)
 SHORT_H = 28                # horizons used for the daily error blocks
 BUCKETS = ((0, 7), (7, 14), (14, 28))  # horizon buckets (0-based, end exclusive)
@@ -336,7 +341,8 @@ def main(argv=None):
     ap.add_argument("--n", type=int, default=N_SCENARIOS)
     ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--seasonal-shape", action=argparse.BooleanOptionalAction, default=SEASONAL_SHAPE)
-    ap.add_argument("--out", type=Path, default=OUT_DIR)
+    ap.add_argument("--out", type=Path, default=OUT_DIR, help="folder for the charts and calibration tables")
+    ap.add_argument("--scenarios", type=Path, default=SCENARIOS_CSV, help="where to write the scenario file")
     ap.add_argument("--no-plots", action="store_true")
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -376,7 +382,8 @@ def main(argv=None):
         print(f"{series:32s} {info['method'][:12]:12s} P90 coverage {cal.get('share_below_P90', np.nan):.0%}", flush=True)
 
     long = pd.concat(frames, ignore_index=True)
-    long.to_csv(args.out / f"scenarios_{YEAR}.csv", index=False)
+    args.scenarios.parent.mkdir(parents=True, exist_ok=True)
+    long.to_csv(args.scenarios, index=False)
     summary = pd.DataFrame(info_rows)
     summary.round(4).to_csv(args.out / "scenario_summary.csv", index=False)
     write_tables(summary, args, args.out / "TABLES.md")
