@@ -10,6 +10,7 @@ python -m forecasting.scenarios        # 50 demand + lead-time scenarios per sit
 python -m simulation.run               # (s,Q), (s,S), (R,S) policies replayed over 2022 (costs: data/inventory_costs.csv)
 python -m simulation.mip_planner       # free-form ordering MIP (settings in the CONFIG block at the top of the file)
 python -m simulation.mip_planner --mode both --parallel   # whole-year and rolling MIPs, as in results/
+python -m simulation.stochastic_mip    # two-stage stochastic MIP over the 50 scenarios (results/stochastic/STOCHASTIC.md)
 python -m pytest -q tests
 ```
 
@@ -47,8 +48,24 @@ Date, Demand, Demand Met, Demand Unmet, Inventory) and `SUMMARY.md`.
 `python -m simulation.mip_planner` drops the fixed policies. "MIP whole year" solves one
 lot-sizing MIP per site over all of 2022 with the forecast made on 31 Dec 2021 and
 executes that order plan unchanged. "MIP" (rolling) re-plans daily: every day the MIP plans orders for the next 28 days from that day's forecast and the average lead
-time (holding, fixed ordering and lost-sales costs, optional safety-stock floor), and
+time (holding, fixed ordering and lost-sales costs, optional safety-stock floor, optional
+`--min-fill-rate` on forecast demand), and
 only today's order is placed. The orders are replayed against actual 2022 demand with
 the same random lead times as the policies. Outputs: `mip_simulation.csv` (same
 columns, policy parameters blank), `mip_orders.csv`, `all_strategies_simulation.csv`,
 `strategy_summary.csv` and `MIP.md`.
+
+## Stochastic ordering MIP
+
+`python -m simulation.stochastic_mip` solves one two-stage stochastic MIP per site. The
+order plan (which days to order and how much) is one set of decisions shared by all 50
+demand and lead-time scenarios from `forecasting.scenarios`; stock and lost sales are
+worked out per scenario, and the objective is the expected holding + ordering +
+lost-sales cost. `--min-fill-rate 0.97` also requires that fill rate, by default over all
+scenarios together (`--fill-rate-mode average`); `--fill-rate-mode per-scenario` requires it
+in every scenario, a worst case that needs much more stock.
+The plan is checked on 200 fresh hold-out scenarios next to the three policies and the
+deterministic "MIP whole year" plans, and replayed on actual 2022. Settings are in the
+CONFIG block at the top of the file (`SOLVER = "gurobi"` works as in `mip_planner`).
+Outputs go to `results/stochastic/` (`results/synthetic/stochastic/` with
+`DEMAND_DATASET=synthetic`); see `STOCHASTIC.md` there.

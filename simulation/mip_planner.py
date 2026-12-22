@@ -4,6 +4,7 @@
     python -m simulation.mip_planner --mode whole-year     # one MIP per site over all of 2022 (~5 min)
     python -m simulation.mip_planner --mode whole-year --sites W1 --whole-year-time-limit 60 --out results/mip_w1
     python -m simulation.mip_planner --mode rolling --horizon 42 --no-safety-stock
+    python -m simulation.mip_planner --mode whole-year --min-fill-rate 0.98   # meet at least 98% of the forecast
 
 Two ways to use the same lot-sizing MIP:
 
@@ -36,6 +37,7 @@ MIP for days ``k = 1..H`` after today, order days ``j = 0..H-1`` (``j = 0`` is t
          I_k + v_k >= SS,  v_k >= 0                           (soft safety-stock floor)
          0 <= q_j <= M*y_j,  y_j binary                       (fixed cost per order)
          I_k >= 0
+         optional: sum_{k >= k0} u_k <= (1 - fill) * sum_{k >= k0} f_k       (minimum fill rate)
 
 ``p`` (the lost-sales cost) is how the model trades cost against fill rate: every unit
 of forecast demand left unmet costs ``p``. Because the forecast is a mean, a plan that
@@ -43,6 +45,14 @@ just meets the forecast still runs out on high-demand days, so there is an optio
 safety-stock floor ``SS`` priced at ``c_ss`` per unit-day below it. ``SS`` defaults to
 the 2021-based safety stock that :mod:`simulation.run` uses (95% quantile of
 lead-time demand minus its mean). Both variants are run: with and without the floor.
+
+``--min-fill-rate`` (``MIN_FILL_RATE``) makes the plan meet at least that share of the
+**forecast** demand, whatever ``p`` is: with a low lost-sales cost the model would
+otherwise choose to leave forecast demand unmet. It counts only the days from ``k0``,
+the first day an order placed in this solve can reach (``L``, or ``L + 1`` when it cannot
+order today); earlier days are already decided by the stock on hand and in transit, so
+including them could make the MIP infeasible. It is measured against the forecast, not
+actual demand: demand above the forecast is what the safety stock is for.
 
 Outputs in ``results/simulation/``: ``mip_simulation.csv`` (same columns as
 ``policy_simulation.csv``, policy parameters blank), ``mip_orders.csv`` (every order
@@ -99,6 +109,7 @@ FORECAST_MODEL = "combination"
 MODE = "whole-year"          # "whole-year" (one MIP per site over 2022), "rolling" or "both"
 SITES = None                 # None = all sites, or a list such as ["W1", "W3"]
 SAFETY_STOCK_VARIANTS = [False, True]  # run without and/or with the safety-stock floor
+MIN_FILL_RATE = None         # e.g. 0.98 = meet at least 98% of forecast demand in every MIP; None = only priced by p
 TIME_LIMIT = 300             # seconds per whole-year MIP
 GAP = 0.005                  # stop a whole-year MIP when it is proven within this relative gap (0.5%)
 PARALLEL = False             # True = solve whole-year MIPs 3 at a time (faster, solver logs are hidden)
@@ -173,10 +184,26 @@ def close_gurobi_env():
         _GUROBI_ENV = None
 
 
-def _solve(prob: pulp.LpProblem, time_limit: float, gap: float, msg: bool):
-    """Solve with the configured solver; return (status text, best bound)."""
+class _HiGHSWarm(pulp.HiGHS):
+    """HiGHS (highspy) that starts from the variables' current values (``setInitialValue``)."""
+
+    def callSolver(self, lp):
+        import highspy
+
+        sol = highspy.HighsSolution()
+        sol.col_value = [float(v.varValue or 0.0) for v in lp.variables()]  # same order as the columns
+        sol.value_valid = True
+        lp.solverModel.setSolution(sol)
+        super().callSolver(lp)
+
+
+def _solve(prob: pulp.LpProblem, time_limit: float, gap: float, msg: bool, warm_start: bool = False):
+    """Solve with the configured solver; return (status text, best bound).
+
+    ``warm_start=True`` hands the solver the variables' current values as a first solution.
+    """
     if _SOLVER == "gurobi":
-        solver = pulp.GUROBI(msg=msg, timeLimit=time_limit, gapRel=gap, env=gurobi_env(), OutputFlag=int(msg))
+        solver = pulp.GUROBI(msg=msg, timeLimit=time_limit, gapRel=gap, env=gurobi_env(), OutputFlag=int(msg), warmStart=warm_start)
         prob.solve(solver)
         m = prob.solverModel
         status = {2: "Optimal", 9: "Time limit reached", 3: "Infeasible", 5: "Unbounded"}.get(m.Status, f"Gurobi status {m.Status}")
@@ -186,7 +213,7 @@ def _solve(prob: pulp.LpProblem, time_limit: float, gap: float, msg: bool):
         return status, bound
     if _SOLVER != "highs":
         raise ValueError(f"SOLVER must be 'highs' or 'gurobi', not {_SOLVER!r}")
-    solver = pulp.HiGHS(msg=msg, timeLimit=time_limit, threads=1, gapRel=gap, **({} if msg else {"log_to_console": False, "output_flag": False}))
+    solver = (_HiGHSWarm if warm_start else pulp.HiGHS)(msg=msg, timeLimit=time_limit, threads=1, gapRel=gap, **({} if msg else {"log_to_console": False, "output_flag": False}))
     prob.solve(solver)
     hs = prob.solverModel
     # PuLP passes the objective constant to HiGHS as an offset, so the bound is comparable
@@ -208,7 +235,8 @@ def rolling_forecasts(y: pd.Series, horizon: int, model: str = FORECAST_MODEL) -
 
 
 def plan_orders(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, ss_penalty: float, time_limit: float,
-                order_today: bool = True, gap: float = 1e-4, tight: bool = True, msg: bool = False, hard_floor: bool = False):
+                order_today: bool = True, gap: float = 1e-4, tight: bool = True, msg: bool = False, hard_floor: bool = False,
+                min_fill: float | None = None):
     """Solve the lot-sizing MIP over ``len(forecast)`` days.
 
     Returns ``(q, info)``: ``q[j]`` is the planned order placed ``j`` days from now
@@ -225,6 +253,9 @@ def plan_orders(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, 
     safety stock instead of pricing the shortfall. The safety stock is then a reserve
     taken from the opening stock, and only stock above it serves demand
     (``sum z <= known stock - SS``), which keeps the reformulation tight.
+
+    ``min_fill``: meet at least this share of the forecast on the days an order placed in
+    this solve can still reach (from day ``L``, or ``L + 1`` if ``order_today`` is False).
     """
     hard_floor = hard_floor and safety_stock > 0 and on_hand >= safety_stock
     H = len(forecast)
@@ -241,6 +272,11 @@ def plan_orders(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, 
     v = [pulp.LpVariable(f"v{k}", 0) for k in range(1, H + 1)]
     for j in range(nj):
         prob += q[j] <= Mj[j] * y[j]
+    if min_fill is not None:
+        k0 = L + (0 if order_today else 1)
+        reach = [k for k in range(max(k0, 1), H + 1)]
+        if reach:
+            prob += pulp.lpSum(u[k - 1] for k in reach) <= (1 - min_fill) * float(sum(forecast[k - 1] for k in reach))
     if not order_today:
         prob += y[0] == 0
     for k in range(1, H + 1):
@@ -275,8 +311,9 @@ def plan_orders(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, 
             prob += pulp.lpSum(z[:k]) <= float(known[k - 1])
     prob += pulp.lpSum(h * I[k] + p * u[k] + ss_penalty * v[k] for k in range(H)) + pulp.lpSum(K * yy for yy in y)
     status, bound = _solve(prob, time_limit, gap, msg)
-    if not all(v.value() is not None for v in y):
-        raise RuntimeError(f"planning MIP found no solution: {status}")
+    # sol_status 0: the solver stopped (e.g. at the time limit) before finding any plan; HiGHS then reports zeros
+    if "infeasible" in status.lower() or prob.sol_status == pulp.LpSolutionNoSolutionFound or not all(v.value() is not None for v in y):
+        raise RuntimeError(f"planning MIP found no solution: {status} (raise the time limit?)")
     plan = np.array([round(q[j].value()) if y[j].value() > 0.5 else 0.0 for j in range(nj)], dtype=float)
     obj = pulp.value(prob.objective)
     solution = {  # day k = 1..H after the planning day; order j is placed j days after it
@@ -284,14 +321,15 @@ def plan_orders(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, 
         "q": np.array([q[j].value() if y[j].value() > 0.5 else 0.0 for j in range(nj)]),  # unrounded
         "I": np.array([I[k].value() for k in range(H)]),
         "u": np.array([u[k].value() for k in range(H)]),
-        "v": np.array([v[k].value() for k in range(H)]),
+        "v": np.array([v[k].value() or 0.0 for k in range(H)]),  # None when unused (no floor and zero penalty)
     }
     return plan, {"objective": obj, "bound": bound, "gap": (obj - bound) / obj if obj else 0.0, "status": status, "solution": solution}
 
 
-def plan_order(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, ss_penalty: float, time_limit: float):
+def plan_order(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, ss_penalty: float, time_limit: float,
+               min_fill: float | None = None):
     """Rolling use: solve over the horizon, return only today's order quantity and the planned cost."""
-    plan, info = plan_orders(forecast, on_hand, arrivals, L, cost, safety_stock, ss_penalty, time_limit)
+    plan, info = plan_orders(forecast, on_hand, arrivals, L, cost, safety_stock, ss_penalty, time_limit, min_fill=min_fill)
     return plan[0], info["objective"]
 
 
@@ -323,7 +361,8 @@ def forecast_from_origin(y: pd.Series, n: int, model: str = FORECAST_MODEL) -> n
     return np.clip(F[0], 0, None)
 
 
-def run_site(demand: np.ndarray, F: np.ndarray, lead_times: np.ndarray, L_mean: int, init: float, cost, safety_stock: float, ss_penalty: float, time_limit: float):
+def run_site(demand: np.ndarray, F: np.ndarray, lead_times: np.ndarray, L_mean: int, init: float, cost, safety_stock: float, ss_penalty: float, time_limit: float,
+             min_fill: float | None = None):
     """Replay 2022: plan at the end of each day, place today's order, actual demand and lead times."""
     n, H = len(demand), F.shape[1]
     met, unmet, inv, orders, receipts = (np.zeros(n) for _ in range(5))
@@ -344,7 +383,7 @@ def run_site(demand: np.ndarray, F: np.ndarray, lead_times: np.ndarray, L_mean: 
             k = max(day + L_mean - t, 1)
             if k <= H:
                 expected[k - 1] += qty
-        qty, _ = plan_order(F[t], on_hand, expected, L_mean, cost, safety_stock, ss_penalty, time_limit)
+        qty, _ = plan_order(F[t], on_hand, expected, L_mean, cost, safety_stock, ss_penalty, time_limit, min_fill)
         if qty > 0:
             orders[t] = qty
             in_transit.append((t, qty, t + int(lead_times[t])))
@@ -357,6 +396,8 @@ def main(argv=None):
     ap.add_argument("--horizon", type=int, default=ROLLING_HORIZON, help="rolling planning horizon in days")
     ap.add_argument("--service-level", type=float, default=0.95, help="for the safety-stock floor (default 0.95)")
     ap.add_argument("--ss-penalty", type=float, help="cost per unit-day below safety stock (default: the lost-sales cost)")
+    ap.add_argument("--min-fill-rate", type=float, default=MIN_FILL_RATE,
+                    help="meet at least this share of forecast demand in every MIP (default: none, only priced by the lost-sales cost)")
     ap.add_argument("--no-safety-stock", action="store_true", help="only run the variant without a safety-stock floor")
     ap.add_argument("--time-limit", type=float, default=ROLLING_TIME_LIMIT, help="seconds per daily MIP (rolling)")
     ap.add_argument("--mode", choices=["rolling", "whole-year", "whole year", "both"], default=MODE, help="whole-year: only the one-shot MIP over all of 2022")
@@ -419,7 +460,7 @@ def _main(args):
         c = sites[series]
         call = (forecast_from_origin(panel[series], len(sim)), c["init"], np.zeros(len(sim)), c["L_mean"], c["cost"],
                 c["ss"] if use_ss else 0.0, c["ss_penalty"], args.whole_year_time_limit, False, args.whole_year_gap)
-        kw = {"msg": args.verbose and not args.parallel, "hard_floor": True}
+        kw = {"msg": args.verbose and not args.parallel, "hard_floor": True, "min_fill": args.min_fill_rate}
         print(f"--- solving {series} {label('whole year', use_ss)} (time limit {args.whole_year_time_limit:g} s, gap {args.whole_year_gap:.1%})", flush=True)
         return pool.submit(plan_orders, *call, **kw) if pool else plan_orders(*call, **kw)
 
@@ -437,7 +478,7 @@ def _main(args):
             info = {}
             if m == "rolling":
                 r = run_site(c["demand"], F, c["lead_times"], c["L_mean"], c["init"], c["cost"], c["ss"] if use_ss else 0.0,
-                             c["ss_penalty"], args.time_limit)
+                             c["ss_penalty"], args.time_limit, args.min_fill_rate)
             else:
                 plan, info = jobs[(series, use_ss)].result() if pool else whole_year_job(series, use_ss)
                 sol = info["solution"]
@@ -524,7 +565,9 @@ def write_markdown(comp: pd.DataFrame, args, init_all, last_day: pd.Timestamp):
         "time that the policies also got on that day, and actual 2022 demand is served; unmet demand is lost. "
         f"Opening stock {init_note}. Costs are the placeholders in `data/inventory_costs.csv`. "
         "\"MIP\" only prices lost forecast demand; \"MIP + safety stock\" also keeps a soft floor"
-        + (f" ({ss_note} units, 2021-based, {args.service_level:.0%})" if ss_note else "") + ".\n\n"
+        + (f" ({ss_note} units, 2021-based, {args.service_level:.0%})" if ss_note else "") + "."
+        + (f" Every MIP also meets at least {args.min_fill_rate:.1%} of the forecast demand it can still reach."
+           if getattr(args, "min_fill_rate", None) is not None else "") + "\n\n"
         "## All sites\n\n" + _md(tot) + "\n\n## Total cost per site\n\n" + _md(per)
         + "\n\n## Fill rate per site\n\n" + _md(fill) + "\n"
     )

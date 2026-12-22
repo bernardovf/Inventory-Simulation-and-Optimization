@@ -126,3 +126,34 @@ def test_gurobi_matches_highs():
         mp._SOLVER = "highs"
         mp.close_gurobi_env()
     assert objs["gurobi"] == pytest.approx(objs["highs"], rel=1e-6)
+
+
+@pytest.mark.parametrize("order_today", [True, False])
+def test_planning_mip_min_fill_rate(order_today):
+    """With a tiny lost-sales cost the MIP leaves forecast demand unmet; the floor forces it to serve it."""
+    from simulation.mip_planner import plan_orders
+    from simulation.run import load_costs
+
+    cost = load_costs().iloc[0].copy()
+    cost["stockout_cost_per_unit"] = 0.001  # cheaper to lose a sale than to order
+    f = np.full(30, 500.0)
+    L, k0 = 4, 4 + (0 if order_today else 1)
+    kw = dict(order_today=order_today, gap=1e-6)
+    _, free = plan_orders(f, 1000.0, np.zeros(30), L, cost, 0.0, 0.0, 30, **kw)
+    _, held = plan_orders(f, 1000.0, np.zeros(30), L, cost, 0.0, 0.0, 30, min_fill=0.9, **kw)
+    reach = slice(k0 - 1, None)  # days k0..H (u is indexed from day 1)
+    assert free["solution"]["u"][reach].sum() > 0.1 * f[reach].sum()
+    assert held["solution"]["u"][reach].sum() <= 0.1 * f[reach].sum() + 1e-6
+    # days before k0 cannot be helped by this solve: 1,000 on hand covers only 2 of them, and that is still feasible
+    assert held["solution"]["u"][: k0 - 1].sum() > 0
+
+
+def test_planning_mip_zero_stockout_cost():
+    """With a zero lost-sales cost and no floor the shortfall variables are unused; the solution must still be complete."""
+    from simulation.mip_planner import plan_orders
+    from simulation.run import load_costs
+
+    cost = load_costs().iloc[0].copy()
+    cost["stockout_cost_per_unit"] = 0.0
+    _, info = plan_orders(np.full(20, 500.0), 1000.0, np.zeros(20), 3, cost, 0.0, 0.0, 30, min_fill=0.9)
+    assert np.allclose(info["solution"]["v"], 0)
