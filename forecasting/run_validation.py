@@ -18,10 +18,10 @@ if __package__ in (None, ""):  # run as a file (python forecasting/x.py, IDE "Ru
     __package__ = "forecasting"
 
 from . import evaluate as ev
-from .data import DETAILS_DIR, load_demand
+from .data import DETAILS_DIR, SIM_START, load_demand
 
 OUT_DIR = DETAILS_DIR / "forecasting"
-VALIDATION_START = "2022-01-01"
+VALIDATION_START = SIM_START
 SELECT_BY = "RMSE"  # point forecasts target the mean, and RMSE drives safety-stock sigma
 
 GRAY, BLUE = "#9c9c9c", "#257de0"

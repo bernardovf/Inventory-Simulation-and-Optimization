@@ -75,7 +75,17 @@ if __package__ in (None, ""):  # run as a file: make package imports work
 
 from forecasting import evaluate as ev
 from forecasting import scenarios as scen
-from forecasting.data import DATASET, DEFAULT_SITES, DETAILS_DIR, RESULTS_DIR, load_demand
+from forecasting.data import (
+    DATASET,
+    DEFAULT_SITES,
+    DETAILS_DIR,
+    RESULTS_DIR,
+    SIM_END,
+    SIM_LABEL,
+    TRAIN_END_LABEL,
+    TRAIN_LABEL,
+    load_demand,
+)
 from forecasting.run_validation import VALIDATION_START, _md
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, sample_lead_times
 
@@ -84,11 +94,11 @@ from .mip_planner import replay_fixed_orders
 from .policies import POLICIES, simulate
 from .run import (
     COSTS_CSV,
-    DESIGN_YEAR,
     INITIAL_INVENTORY_CSV,
     OUTPUT_COLUMNS,
     SIM_START,
     choose_parameters,
+    label_sites,
     load_costs,
     load_initial_inventory,
 )
@@ -138,7 +148,7 @@ def load_scenarios(path: Path, series: str, n_days: int, n_scenarios: int | None
 def holdout_scenarios(history: pd.Series, mean_lt: float, std_lt: float, n: int, n_days: int, seed: int):
     """Fresh scenarios from the same generator (2021 data only), as in :func:`forecasting.scenarios.main`."""
     rng = np.random.default_rng(seed)
-    dates22 = pd.date_range(f"{scen.YEAR}-01-01", f"{scen.YEAR}-12-31", freq="D")
+    dates22 = pd.date_range(SIM_START, SIM_END, freq="D")
     _, D, _ = scen.scenarios_for_series(history, dates22, n, rng, scen.SEASONAL_SHAPE)
     L = sample_lead_times(mean_lt, std_lt, D.size, rng).reshape(D.shape)
     return np.round(D[:, :n_days]).astype(float), L[:, :n_days].astype(int)
@@ -276,7 +286,7 @@ def solve_job(D, L, init, cost, time_limit, gap, min_fill, max_cover_days, msg, 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--sites", nargs="+", default=SITES)
+    ap.add_argument("--sites", nargs="+", default=SITES, help="sites (W1), or one product of a site (S34/B6570)")
     ap.add_argument("--scenarios", type=Path, default=SCENARIOS_CSV, help="scenario file (from forecasting.scenarios)")
     ap.add_argument("--n-scenarios", type=int, default=N_SCENARIOS, help="use only the first N scenarios")
     ap.add_argument("--time-limit", type=float, default=TIME_LIMIT, help="seconds per site")
@@ -321,7 +331,7 @@ def _main(args):
     sites = {}
     for i, series in enumerate(panel.columns):
         site, product = series.split("/")
-        if args.sites and site not in args.sites:
+        if args.sites and not {site, series} & set(args.sites):
             continue
         mean_lt, std_lt = float(lt.loc[series, "lead_time_mean_days"]), float(lt.loc[series, "lead_time_std_days"])
         D, L = load_scenarios(args.scenarios, series, n, args.n_scenarios)
@@ -369,7 +379,7 @@ def _main(args):
         strategies = {LABEL: ("plan", orders)}
         for name, o in c["deterministic"].items():
             strategies[name] = ("plan", o)
-        design = panel.loc[str(DESIGN_YEAR), series].to_numpy()
+        design = panel.loc[panel.index < SIM_START, series].to_numpy()
         pols = choose_parameters(design, c["mean_lt"], c["std_lt"], cost, args.service_level, args.review_period,
                                  np.random.default_rng([args.seed, c["i"]]))
         for name in POLICIES:
@@ -413,12 +423,13 @@ def _main(args):
     results_tables.build(
         out=RESULTS_DIR if args.out == OUT_DIR else args.out, deterministic=args.deterministic,
         stochastic=args.out / "stochastic_solution.csv", scenarios=args.scenarios, costs=args.costs, lead_times=args.lead_times,
-        initial_inventory=args.initial_inventory, sites=[c["site"] for c in sites.values()], n_scenarios=args.n_scenarios,
+        initial_inventory=args.initial_inventory, sites=list(sites), n_scenarios=args.n_scenarios,
         eval_scenarios=args.eval_scenarios, eval_seed=args.eval_seed, seed=args.seed)
     return summ, hold
 
 
 def write_markdown(summ: pd.DataFrame, hold: pd.DataFrame, args, last_day: pd.Timestamp):
+    summ, hold = label_sites(summ), label_sites(hold)
     fmt = lambda v: "" if pd.isna(v) else f"{v:,.0f}"  # noqa: E731
     pct = lambda v: "" if pd.isna(v) else f"{v:.1%}"  # noqa: E731
     mip = pd.DataFrame({
@@ -426,12 +437,12 @@ def write_markdown(summ: pd.DataFrame, hold: pd.DataFrame, args, last_day: pd.Ti
         "orders": summ.orders, "expected cost (MIP)": summ.planned_expected_cost.map(fmt),
         "in-sample fill": summ.insample_fill_rate.map(pct), "worst scenario fill": summ.insample_min_fill_rate.map(pct),
         "hold-out cost": summ.Site.map(hold[hold.Strategy == LABEL].groupby("Site").total.mean() if len(hold) else {}).map(fmt),
-        "actual 2022 cost": summ.actual_total.map(fmt), "actual 2022 fill": summ.actual_fill_rate.map(pct),
+        f"actual {SIM_LABEL} cost": summ.actual_total.map(fmt), f"actual {SIM_LABEL} fill": summ.actual_fill_rate.map(pct),
     })
     text = (
         "<!-- generated by python -m simulation.stochastic_mip; do not edit -->\n"
-        "# Two-stage stochastic ordering MIP, 2022\n\n"
-        f"One MIP per site, solved once at the end of 31 Dec 2021 over 1 Jan to {last_day.day} {last_day:%b} 2022. The order plan "
+        f"# Two-stage stochastic ordering MIP, {SIM_LABEL}\n\n"
+        f"One MIP per site, solved once at the end of {TRAIN_END_LABEL} over 1 {pd.Timestamp(SIM_START):%b} to {last_day.day} {last_day:%b %Y}. The order plan "
         f"(days and quantities) is shared by all {int(summ.scenarios.iloc[0])} demand and lead-time scenarios in "
         f"`{args.scenarios.name}`; stock and lost sales are worked out per scenario, and the MIP minimizes the expected "
         "holding + ordering + lost-sales cost"
@@ -464,7 +475,7 @@ def write_markdown(summ: pd.DataFrame, hold: pd.DataFrame, args, last_day: pd.Ti
         text += (
             f"## Hold-out check: {n_eval} fresh scenarios per site\n\n"
             f"Same scenario generator, seed {args.eval_seed}, never seen by the MIP. Every strategy faces the same demand "
-            "paths and lead times. The policies use the 2021-based parameters of `simulation.run`; \"MIP whole year\" is the "
+            f"paths and lead times. The policies use the {TRAIN_LABEL}-based parameters of `simulation.run`; \"MIP whole year\" is the "
             "deterministic plan from the point forecast (when `mip_solution_whole_year.csv` is there).\n\n"
             "### All sites, expected cost per year\n\n" + _md(all_tab)
             + "\n\n### Expected total cost per site\n\n" + _md(cost_tab)
@@ -473,7 +484,7 @@ def write_markdown(summ: pd.DataFrame, hold: pd.DataFrame, args, last_day: pd.Ti
         )
     ref_path = Path(args.deterministic).with_name("strategy_summary.csv")
     if ref_path.exists():  # actual-2022 results of the policies and the deterministic MIPs, same replay
-        ref = pd.read_csv(ref_path)
+        ref = label_sites(pd.read_csv(ref_path))
         ref = ref[ref.Site.isin(summ.Site) & ~ref.Policy.str.fullmatch(r"MIP( \+ safety stock)?")]  # rolling MIPs re-plan daily: not comparable
         both = pd.concat([ref[["Site", "Policy", "total_cost", "fill_rate"]],
                           pd.DataFrame({"Site": summ.Site, "Policy": LABEL, "total_cost": summ.actual_total, "fill_rate": summ.actual_fill_rate})])
@@ -482,10 +493,12 @@ def write_markdown(summ: pd.DataFrame, hold: pd.DataFrame, args, last_day: pd.Ti
         cost_tab.loc["All sites"] = cost_tab.sum()
         fill_tab = both.pivot(index="Site", columns="Policy", values="fill_rate")[order]
         text += (
-            "\n## Actual 2022 (one path)\n\n"
-            "The plan replayed on real 2022 demand with the same lead-time draws as the policies and the deterministic MIPs "
-            f"(their results from `{ref_path.name}`). Real 2022 ran 20-25% below the level the scenarios start from, so a fixed "
-            "plan built on them carries too much stock.\n\n### Total cost\n\n" + _md(cost_tab.map(fmt).reset_index())
+            f"\n## Actual {SIM_LABEL} (one path)\n\n"
+            f"The plan replayed on real {SIM_LABEL} demand with the same lead-time draws as the policies and the deterministic MIPs "
+            f"(their results from `{ref_path.name}`)."
+            + (" Real 2022 ran 20-25% below the level the scenarios start from, so a fixed "
+               "plan built on them carries too much stock." if DATASET == "provided" else "")
+            + "\n\n### Total cost\n\n" + _md(cost_tab.map(fmt).reset_index())
             + "\n\n### Fill rate\n\n" + _md(fill_tab.map(pct).reset_index()) + "\n"
         )
     (args.out / "STOCHASTIC.md").write_text(text)

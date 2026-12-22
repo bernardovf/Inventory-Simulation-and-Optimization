@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # =============================================================================
 # CONFIG: which data set to read.
 #   "provided"   -> provided/: the real P1 demand at W1-W5
+#   "bibitor"    -> provided/bibitor/: 3 products at 5 stores of a teaching case (2016 only)
 #   "synthetic"  -> synthetic/: one site per demand pattern (smooth, lumpy, ...), product P1
 # Each folder has data/ (the inputs) and results/ (the outputs).
 # See synthetic/data/PATTERNS.md for the patterns (python -m forecasting.synthetic).
@@ -24,10 +25,23 @@ DATASET = "provided"
 # Synthetic patterns that the two MIPs and the result tables cover. None = all 16, or any
 # names from PATTERNS.md. The demand file, forecasts and scenarios always have all 16.
 SYNTHETIC_SITES = ["erratic", "intermittent", "lumpy"]
+# First and last simulated day. Everything before the first day is the training period.
+SIM_PERIOD = {
+    "provided": ("2022-01-01", "2022-12-31"),
+    "provided/bibitor": ("2016-07-01", "2016-12-31"),  # one year of data: train on the first half
+    "synthetic": ("2022-01-01", "2022-12-31"),
+}
 # =============================================================================
 
 DATASET = os.environ.get("DEMAND_DATASET", DATASET)
-DATASET = {"real": "provided"}.get(DATASET, DATASET)  # "real" is the old name of "provided"
+DATASET = {"real": "provided", "bibitor": "provided/bibitor"}.get(DATASET, DATASET)  # "real" is the old name of "provided"
+SIM_START, SIM_END = SIM_PERIOD[DATASET]
+_first, _last = pd.Timestamp(SIM_START), pd.Timestamp(SIM_END)
+_train_end = _first - pd.Timedelta(days=1)
+# How the reports name the periods: "2022" and "2021" when the simulation covers a calendar year
+TRAIN_END_LABEL = f"{_train_end.day} {_train_end:%b %Y}"
+SIM_LABEL = str(_first.year) if (_first.month, _first.day) == (1, 1) else f"{_first:%b} to {_last:%b %Y}"
+TRAIN_LABEL = str(_train_end.year) if _train_end.month == 12 else f"Jan to {_train_end:%b %Y}"
 DEFAULT_SITES = SYNTHETIC_SITES if DATASET == "synthetic" else None  # None = every site
 DATA_DIR = REPO_ROOT / DATASET / "data"
 RESULTS_DIR = REPO_ROOT / DATASET / "results"  # results_model.csv, results_simulation_*.csv

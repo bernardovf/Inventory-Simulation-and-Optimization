@@ -55,7 +55,7 @@ from forecasting.run_validation import VALIDATION_START
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, sample_lead_times
 
 from .mip_planner import forecast_from_origin, replay_fixed_orders
-from .run import COSTS_CSV, INITIAL_INVENTORY_CSV, SIM_START, load_costs, load_initial_inventory
+from .run import COSTS_CSV, INITIAL_INVENTORY_CSV, SIM_START, keep_sites, load_costs, load_initial_inventory
 from .stochastic_mip import (
     DETERMINISTIC_CSV,
     EVAL_SCENARIOS,
@@ -91,8 +91,7 @@ def load_plans(deterministic: Path, stochastic: Path, sites: list[str] | None = 
         plans["Deterministic"] = sol[sol.Variant == DETERMINISTIC_VARIANT]
     if Path(stochastic).exists():
         plans["Stochastic"] = pd.read_csv(stochastic, dtype={"Site": str, "Product": str})
-    if sites:
-        plans = {k: v[v.Site.isin(sites)] for k, v in plans.items()}
+    plans = {k: keep_sites(v, sites) for k, v in plans.items()}
     return {k: v for k, v in plans.items() if len(v)}
 
 

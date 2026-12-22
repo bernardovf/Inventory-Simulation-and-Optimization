@@ -42,7 +42,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     __package__ = "simulation"
 
-from forecasting.data import DATA_DIR, DATASET, DETAILS_DIR, load_demand
+from forecasting.data import DATA_DIR, DATASET, DETAILS_DIR, SIM_START, load_demand
 from forecasting.run_validation import _md
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, sample_lead_times
 
@@ -51,8 +51,6 @@ from .policies import POLICIES, Policy, simulate
 COSTS_CSV = DATA_DIR / "inventory_costs.csv"
 INITIAL_INVENTORY_CSV = DATA_DIR / "initial_inventory.csv"
 OUT_DIR = DETAILS_DIR / "simulation"
-DESIGN_YEAR = 2021
-SIM_START = "2022-01-01"
 N_DRAWS = 20_000
 OUTPUT_COLUMNS = ["Site", "Product", "Policy", "s", "Q", "S", "R", "Date", "Demand", "Demand Met", "Demand Unmet", "Inventory"]
 
@@ -108,6 +106,20 @@ def read_parameters(path: Path) -> dict[str, dict[str, Policy]]:
     return out
 
 
+def keep_sites(table: pd.DataFrame, sites: list[str] | None) -> pd.DataFrame:
+    """Rows of the chosen ``sites`` (None = all): ``"S34"`` takes all its products, ``"S34/B6570"`` only one."""
+    if not sites:
+        return table
+    return table[table.Site.isin(sites) | (table.Site + "/" + table.Product).isin(sites)]
+
+
+def label_sites(table: pd.DataFrame) -> pd.DataFrame:
+    """For the reports: name rows ``site/product`` when a site has more than one product."""
+    if table.empty or (table.groupby("Site").Product.nunique() == 1).all():
+        return table
+    return table.assign(Site=table.Site + "/" + table.Product)
+
+
 def summarize(res, policy: Policy, cost: pd.Series) -> dict:
     holding = float(res.inventory.sum() * cost.holding_cost_per_unit_day)
     n_orders = int((res.orders > 0).sum())
@@ -158,7 +170,7 @@ def main(argv=None):
         rng = np.random.default_rng([args.seed, i])
         mean_lt, std_lt = float(lt.loc[series, "lead_time_mean_days"]), float(lt.loc[series, "lead_time_std_days"])
         cost = costs.loc[series]
-        design = panel.loc[str(DESIGN_YEAR), series].to_numpy()
+        design = panel.loc[panel.index < SIM_START, series].to_numpy()
         policies = given[series] if given else choose_parameters(design, mean_lt, std_lt, cost, args.service_level, args.review_period, rng)
         # own stream, so the draws do not depend on how parameters were chosen; shared by all policies at this site
         lead_times = sample_lead_times(mean_lt, std_lt, len(sim), np.random.default_rng([args.seed, i, 1]))
@@ -199,6 +211,7 @@ def main(argv=None):
 
 
 def write_markdown(summ: pd.DataFrame, args, costs, lt, sim, user_params: bool, init: pd.Series):
+    summ = label_sites(summ)
     fmt = lambda v: "" if pd.isna(v) else f"{v:,.0f}"  # noqa: E731
     t = pd.DataFrame(
         {
@@ -247,7 +260,7 @@ def write_markdown(summ: pd.DataFrame, args, costs, lt, sim, user_params: bool, 
     how = (
         f"Parameters read from `{args.params}`."
         if user_params
-        else f"Parameters chosen from {DESIGN_YEAR} demand only: `s` and the (R,S) `S` are the {args.service_level:.0%} "
+        else f"Parameters chosen from demand before {SIM_START} only: `s` and the (R,S) `S` are the {args.service_level:.0%} "
         f"quantiles of demand over a random lead time (plus R = {args.review_period} days for (R,S)); "
         f"`Q` is the EOQ; (s,S) uses `S = s + Q`."
     )
