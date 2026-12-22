@@ -2,7 +2,7 @@
 
 Made by `python -m forecasting.scenarios` (real data) and
 `DEMAND_DATASET=synthetic python -m forecasting.scenarios` (synthetic data, written to
-`results/synthetic/scenarios/`). 50 scenarios per site and product, every day of 2022,
+`synthetic/`). 50 scenarios per site and product, every day of 2022,
 seed 2022. The method is described in detail at the top of `forecasting/scenarios.py`.
 
 ## What a scenario is (and is not)
@@ -41,7 +41,7 @@ equals the forecast.
 
 ## Files
 
-* `scenarios_2022.csv`: one row per Site, Product, scenario, date, with `demand`
+* `<dataset>/data/scenarios_training.csv`: one row per Site, Product, scenario, date, with `demand`
   (units, whole numbers), `lead_time_days` (lead time of an order placed that day in
   that scenario) and `point_forecast` (the fixed forecast, repeated for reference).
 * `fan_charts/<Site>_<Product>.png`: weekly totals, P5-P95 and P25-P75 bands, three

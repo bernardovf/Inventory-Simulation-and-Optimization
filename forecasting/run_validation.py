@@ -1,6 +1,6 @@
 """Fit every model on 2021 per plant/product, validate on 2022, write results and a report.
 
-    python -m forecasting.run_validation            # writes results/forecasting/
+    python -m forecasting.run_validation            # writes <dataset>/results/details/forecasting/
 """
 from __future__ import annotations
 
@@ -18,9 +18,9 @@ if __package__ in (None, ""):  # run as a file (python forecasting/x.py, IDE "Ru
     __package__ = "forecasting"
 
 from . import evaluate as ev
-from .data import RESULTS_DIR, load_demand
+from .data import DETAILS_DIR, load_demand
 
-OUT_DIR = RESULTS_DIR / "forecasting"
+OUT_DIR = DETAILS_DIR / "forecasting"
 VALIDATION_START = "2022-01-01"
 SELECT_BY = "RMSE"  # point forecasts target the mean, and RMSE drives safety-stock sigma
 

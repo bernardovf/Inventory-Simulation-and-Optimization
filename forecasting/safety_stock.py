@@ -1,11 +1,11 @@
 """Safety stock and reorder point per plant/product from forecast errors and lead-time variability.
 
-    python -m forecasting.safety_stock                     # uses data/lead_times.csv
+    python -m forecasting.safety_stock                     # uses <dataset>/data/lead_times.csv
     python -m forecasting.safety_stock --service-level 0.98 --model holt_winters
 
 Inputs
 ------
-* ``data/lead_times.csv``: mean and standard deviation of the replenishment lead
+* ``<dataset>/data/lead_times.csv``: mean and standard deviation of the replenishment lead
   time in days for each Plant/Material_Number. Edit it; rows flagged
   ``is_placeholder=true`` are reported as such.
 * Forecast errors come from the 2022 rolling-origin validation of the chosen model

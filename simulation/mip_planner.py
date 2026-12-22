@@ -2,7 +2,7 @@
 
     python -m simulation.mip_planner                       # both modes below
     python -m simulation.mip_planner --mode whole-year     # one MIP per site over all of 2022 (~5 min)
-    python -m simulation.mip_planner --mode whole-year --sites W1 --whole-year-time-limit 60 --out results/mip_w1
+    python -m simulation.mip_planner --mode whole-year --sites W1 --whole-year-time-limit 60 --out mip_w1
     python -m simulation.mip_planner --mode rolling --horizon 42 --no-safety-stock
     python -m simulation.mip_planner --mode whole-year --min-fill-rate 0.98   # meet at least 98% of the forecast
 
@@ -24,10 +24,10 @@ Inputs to the MIP (nothing about actual future demand or lead times):
 
 * the forecast of each of the next ``H`` days made with data up to today (the
   ``combination`` model from :mod:`forecasting`, tuned on 2021);
-* the average lead time from ``data/lead_times.csv`` (rounded to whole days);
+* the average lead time from ``<dataset>/data/lead_times.csv`` (rounded to whole days);
 * stock on hand and the orders still in transit (expected at order day + average
   lead time, or tomorrow if already late);
-* costs from ``data/inventory_costs.csv``.
+* costs from ``<dataset>/data/inventory_costs.csv``.
 
 MIP for days ``k = 1..H`` after today, order days ``j = 0..H-1`` (``j = 0`` is today)::
 
@@ -54,7 +54,7 @@ order today); earlier days are already decided by the stock on hand and in trans
 including them could make the MIP infeasible. It is measured against the forecast, not
 actual demand: demand above the forecast is what the safety stock is for.
 
-Outputs in ``results/simulation/``: ``mip_simulation.csv`` (same columns as
+Outputs in ``<dataset>/results/details/simulation/``: ``mip_simulation.csv`` (same columns as
 ``policy_simulation.csv``, policy parameters blank), ``mip_orders.csv`` (every order
 placed), ``all_strategies_simulation.csv`` (policies + MIP in one file),
 ``strategy_summary.csv``, ``MIP.md`` and ``mip_solution_whole_year.csv``: the whole-year
@@ -82,7 +82,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
     __package__ = "simulation"
 
 from forecasting import evaluate as ev
-from forecasting.data import REPO_ROOT, load_demand
+from forecasting.data import DATASET, REPO_ROOT, load_demand
 from forecasting.run_validation import VALIDATION_START, _md
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, model_class, sample_lead_times
 
@@ -114,7 +114,7 @@ TIME_LIMIT = 300             # seconds per whole-year MIP
 GAP = 0.005                  # stop a whole-year MIP when it is proven within this relative gap (0.5%)
 PARALLEL = False             # True = solve whole-year MIPs 3 at a time (faster, solver logs are hidden)
 VERBOSE = False              # True = show the HiGHS log of each solve (only when PARALLEL is False)
-OUT_DIR_MIP = OUT_DIR        # where the CSV and MD outputs go (results/simulation by default)
+OUT_DIR_MIP = OUT_DIR        # where the CSV and MD outputs go (<dataset>/results/details/simulation by default)
 ROLLING_HORIZON = 28         # days planned ahead in "rolling" mode
 ROLLING_TIME_LIMIT = 10      # seconds per daily MIP in "rolling" mode
 SOLVER = "highs"             # "highs" (free, bundled) or "gurobi" (needs gurobipy and a licence or Gurobi Cloud)
@@ -529,6 +529,9 @@ def _main(args):
     comp = pd.concat([pol_sum, msum], ignore_index=True)
     comp.round(4).to_csv(args.out / "strategy_summary.csv", index=False)
     write_markdown(comp, args, init_all, sim.index[-1])
+    if solution_rows:
+        print("--- to put this plan in results_model.csv and results_simulation_*.csv.gz, run python -m simulation.results_tables"
+              " (simulation.stochastic_mip also does it)", flush=True)
     return mip, comp
 
 
@@ -563,7 +566,7 @@ def write_markdown(comp: pd.DataFrame, args, init_all, last_day: pd.Timestamp):
         f"**MIP (rolling)**: every day the MIP plans orders for the next {args.horizon} days from the `{FORECAST_MODEL}` forecast made that day "
         "and the average lead time, and places only today's order (rolling horizon). Orders then arrive after the random lead "
         "time that the policies also got on that day, and actual 2022 demand is served; unmet demand is lost. "
-        f"Opening stock {init_note}. Costs are the placeholders in `data/inventory_costs.csv`. "
+        f"Opening stock {init_note}. Costs are in `{DATASET}/data/inventory_costs.csv`. "
         "\"MIP\" only prices lost forecast demand; \"MIP + safety stock\" also keeps a soft floor"
         + (f" ({ss_note} units, 2021-based, {args.service_level:.0%})" if ss_note else "") + "."
         + (f" Every MIP also meets at least {args.min_fill_rate:.1%} of the forecast demand it can still reach."

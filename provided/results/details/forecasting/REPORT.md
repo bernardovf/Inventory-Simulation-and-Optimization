@@ -88,7 +88,7 @@ Tuned values are in [`model_params.csv`](model_params.csv).
 ## Safety stock
 
 `python -m forecasting.safety_stock` turns the `combination` model's 2022 errors and
-the lead times in [`data/lead_times.csv`](../../data/lead_times.csv) into a safety stock
+the lead times in [`provided/data/lead_times.csv`](../../../data/lead_times.csv) into a safety stock
 and reorder point per site. Results are in [`SAFETY_STOCK.md`](SAFETY_STOCK.md) and
 [`safety_stock.csv`](safety_stock.csv) (90/95/98/99% cycle service levels).
 **The lead times are placeholders (7 ± 2 days) until real values are supplied.**

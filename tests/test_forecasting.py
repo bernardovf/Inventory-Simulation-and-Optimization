@@ -21,7 +21,7 @@ def test_load_demand_is_dense_and_complete():
     assert list(p.columns) == [f"W{i}/P1" for i in range(1, 6)]
     assert p.index.is_monotonic_increasing and p.index.freq == "D"
     assert p.index[0] == pd.Timestamp("2021-01-01")
-    raw = pd.read_csv("data/demand.csv", encoding="utf-8-sig")
+    raw = pd.read_csv("provided/data/demand.csv", encoding="utf-8-sig")
     raw["date"] = pd.to_datetime(raw.Billing_Date, format="%m/%d/%Y")
     kept = raw[raw.date <= p.index[-1]]
     assert p.to_numpy().sum() == pytest.approx(kept["Sum of Demand"].sum())
