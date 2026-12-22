@@ -75,7 +75,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
 
 from forecasting import evaluate as ev
 from forecasting import scenarios as scen
-from forecasting.data import DATASET, DETAILS_DIR, RESULTS_DIR, load_demand
+from forecasting.data import DATASET, DEFAULT_SITES, DETAILS_DIR, RESULTS_DIR, load_demand
 from forecasting.run_validation import VALIDATION_START, _md
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, sample_lead_times
 
@@ -97,7 +97,7 @@ from .run import (
 # CONFIG: used when you run this file with no arguments (e.g. PyCharm's Run button).
 # Command-line arguments, if given, override these values.
 # =============================================================================
-SITES = None                 # None = all sites, or a list such as ["W1", "W3"]
+SITES = DEFAULT_SITES        # W1-W5, or SYNTHETIC_SITES of forecasting/data.py; or a list such as ["W1", "W3"]
 N_SCENARIOS = None           # None = every scenario in the file (50), or fewer for a quick run
 TIME_LIMIT = 300             # seconds per site
 GAP = 0.005                  # stop when proven within this relative gap (0.5%)

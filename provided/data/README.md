@@ -30,6 +30,6 @@ Unit cost, yearly holding rate, cost per order and cost per lost unit for each p
 The 50 demand and lead-time scenarios for 2022 that the stochastic MIP is built on, made by
 `python -m forecasting.scenarios`; see `../results/details/scenarios/README.md`. The 200
 testing scenarios are not stored here: they are redrawn from a fixed seed, and their
-demand is in `../results/results_simulation_testing.csv.gz`.
+demand is in `../results/results_simulation_testing.csv`.
 
 The synthetic data set has the same files in `synthetic/data/`.

@@ -82,7 +82,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
     __package__ = "simulation"
 
 from forecasting import evaluate as ev
-from forecasting.data import DATASET, REPO_ROOT, load_demand
+from forecasting.data import DATASET, DEFAULT_SITES, REPO_ROOT, load_demand
 from forecasting.run_validation import VALIDATION_START, _md
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, model_class, sample_lead_times
 
@@ -107,7 +107,7 @@ FORECAST_MODEL = "combination"
 # Command-line arguments, if given, override these values.
 # =============================================================================
 MODE = "whole-year"          # "whole-year" (one MIP per site over 2022), "rolling" or "both"
-SITES = None                 # None = all sites, or a list such as ["W1", "W3"]
+SITES = DEFAULT_SITES        # W1-W5, or SYNTHETIC_SITES of forecasting/data.py; or a list such as ["W1", "W3"]
 SAFETY_STOCK_VARIANTS = [False, True]  # run without and/or with the safety-stock floor
 MIN_FILL_RATE = None         # e.g. 0.98 = meet at least 98% of forecast demand in every MIP; None = only priced by p
 TIME_LIMIT = 300             # seconds per whole-year MIP
@@ -530,7 +530,7 @@ def _main(args):
     comp.round(4).to_csv(args.out / "strategy_summary.csv", index=False)
     write_markdown(comp, args, init_all, sim.index[-1])
     if solution_rows:
-        print("--- to put this plan in results_model.csv and results_simulation_*.csv.gz, run python -m simulation.results_tables"
+        print("--- to put this plan in results_model.csv and results_simulation_*.csv, run python -m simulation.results_tables"
               " (simulation.stochastic_mip also does it)", flush=True)
     return mip, comp
 

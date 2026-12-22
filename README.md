@@ -10,20 +10,25 @@ synthetic/                16 generated demand patterns, one site each
   data/                   inputs: demand, lead times, costs, opening stock, the 50 training scenarios
   results/
     results_model.csv                   both models' plans on the point forecast
-    results_simulation_training.csv.gz  both plans on the 50 scenarios the stochastic model is built on
-    results_simulation_testing.csv.gz   both plans on 200 scenarios neither model has seen
+    results_simulation_training.csv     both plans on the 50 scenarios the stochastic model is built on
+    results_simulation_testing.csv      both plans on 200 scenarios neither model has seen
     details/                            forecasts, policy simulations, MIP plans, reports and charts
 ```
 
 The three result tables have one row per day and a `Strategy` column (`Deterministic` = the
 whole-year MIP without safety stock, `Stochastic` = the two-stage MIP). The simulation tables also have
 `Scenario`. All three end with `Holding Cost`, `Ordering Cost`, `Lost Sales Cost` and `Total Cost`
-per day. pandas reads the `.csv.gz` files directly:
+per day. For example, the expected yearly cost per site:
 
 ```python
-sim = pd.read_csv("provided/results/results_simulation_testing.csv.gz")
+sim = pd.read_csv("provided/results/results_simulation_testing.csv")
 sim.groupby(["Strategy", "Site", "Scenario"])["Total Cost"].sum().groupby(["Strategy", "Site"]).mean()
 ```
+
+The synthetic tables cover `erratic`, `intermittent` and `lumpy`. To change that, edit
+`SYNTHETIC_SITES` in `forecasting/data.py` (`None` = all 16). The two MIPs then solve those
+patterns by default too. With all 16, the testing table is about 190 MB, over GitHub's 100 MB
+limit per file.
 
 `simulation.stochastic_mip` rebuilds the tables at the end of each run. After running only
 `simulation.mip_planner`, or to price the same plans with other costs, run

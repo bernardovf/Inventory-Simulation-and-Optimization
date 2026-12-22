@@ -18,16 +18,19 @@ Outputs in ``<dataset>/results/``, one row per day:
   path (it has one per scenario), so its rows are its order plan run against the point forecast.
   Columns: Strategy, Site, Product, Date, Forecast, ``Order (y_t)``, ``q_t``,
   ``Arrival (q_{t-L})``, ``I_t`` (end-of-day stock), ``u_t`` (unmet demand) and the costs.
-* ``results_simulation_training.csv.gz``: both plans replayed on the 50 scenarios the
+* ``results_simulation_training.csv``: both plans replayed on the 50 scenarios the
   stochastic MIP was built on (``<dataset>/data/scenarios_training.csv``).
-* ``results_simulation_testing.csv.gz``: the same on 200 fresh scenarios that neither model
+* ``results_simulation_testing.csv``: the same on 200 fresh scenarios that neither model
   has seen (same generator, seed ``EVAL_SEED`` of :mod:`simulation.stochastic_mip`).
   Columns of both: Strategy, Scenario, Site, Product, Date, Demand, Order Quantity, Arrivals,
   Demand Met, Demand Unmet, Inventory and the costs.
 
 Costs per day: Holding Cost, Ordering Cost, Lost Sales Cost and Total Cost. Sum them over the
-days for a year's cost; average over ``Scenario`` for the expected cost. pandas reads the
-``.csv.gz`` files directly: ``pd.read_csv("results_simulation_testing.csv.gz")``.
+days for a year's cost; average over ``Scenario`` for the expected cost.
+
+The synthetic tables cover the patterns in ``SYNTHETIC_SITES`` of ``forecasting/data.py``
+(erratic, intermittent and lumpy). With all 16, the testing table is about 190 MB, over GitHub's
+100 MB limit per file.
 """
 from __future__ import annotations
 
@@ -44,7 +47,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
     __package__ = "simulation"
 
 from forecasting import evaluate as ev
-from forecasting.data import RESULTS_DIR, load_demand
+from forecasting.data import DEFAULT_SITES, RESULTS_DIR, load_demand
 from forecasting.run_validation import VALIDATION_START
 from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times
 
@@ -64,8 +67,8 @@ from .stochastic_mip import (
 DETERMINISTIC_VARIANT = "MIP whole year"  # or "MIP whole year + safety stock"
 STOCHASTIC_CSV = OUT_DIR / "stochastic_solution.csv"
 MODEL_CSV = "results_model.csv"
-TRAINING_CSV = "results_simulation_training.csv.gz"
-TESTING_CSV = "results_simulation_testing.csv.gz"
+TRAINING_CSV = "results_simulation_training.csv"
+TESTING_CSV = "results_simulation_testing.csv"
 DECIMALS = 4  # a day's holding cost of a slow mover is a few cents
 
 
@@ -119,8 +122,7 @@ def _write(frames: list[pd.DataFrame], path: Path) -> pd.DataFrame:
     for c in out.select_dtypes("float"):  # whole-unit columns as integers: smaller files
         if (out[c] == out[c].round()).all():
             out[c] = out[c].astype("int64")
-    # no timestamp in the .gz header, so the same results give the same file
-    out.to_csv(path, index=False, compression={"method": "gzip", "mtime": 0} if path.suffix == ".gz" else None)
+    out.to_csv(path, index=False)
     print(f"wrote {path} ({len(out):,} rows, {path.stat().st_size / 1e6:.1f} MB)", flush=True)
     return out
 
@@ -181,7 +183,7 @@ def build(out: Path = RESULTS_DIR, deterministic: Path = DETERMINISTIC_CSV, stoc
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--sites", nargs="+", help="only these sites (default: every site with a plan)")
+    ap.add_argument("--sites", nargs="+", default=DEFAULT_SITES, help="only these sites (default: W1-W5, or SYNTHETIC_SITES of forecasting/data.py)")
     ap.add_argument("--deterministic", type=Path, default=DETERMINISTIC_CSV, help="mip_solution_whole_year.csv")
     ap.add_argument("--stochastic", type=Path, default=STOCHASTIC_CSV, help="stochastic_solution.csv")
     ap.add_argument("--scenarios", type=Path, default=SCENARIOS_CSV, help="the training scenarios")
