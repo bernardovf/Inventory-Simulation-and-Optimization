@@ -52,9 +52,9 @@ Outputs in ``<dataset>/results/details/stochastic/``:
 the stock and lost demand across scenarios: mean, P5, P95), ``stochastic_simulation.csv``
 (replay on actual 2022, same columns as ``policy_simulation.csv``), ``holdout_costs.csv``
 (cost per hold-out scenario and strategy), ``stochastic_summary.csv`` and ``STOCHASTIC.md``.
-The run ends by rebuilding the three result tables in ``<dataset>/results/``
+The run ends by rebuilding the four result tables in ``<dataset>/results/``
 (:mod:`simulation.results_tables`): this plan and the deterministic one, on the point
-forecast and on every training and testing scenario, with costs.
+forecast, every training and testing scenario and actual 2022, with costs.
 """
 from __future__ import annotations
 
@@ -414,7 +414,7 @@ def _main(args):
         out=RESULTS_DIR if args.out == OUT_DIR else args.out, deterministic=args.deterministic,
         stochastic=args.out / "stochastic_solution.csv", scenarios=args.scenarios, costs=args.costs, lead_times=args.lead_times,
         initial_inventory=args.initial_inventory, sites=[c["site"] for c in sites.values()], n_scenarios=args.n_scenarios,
-        eval_scenarios=args.eval_scenarios, eval_seed=args.eval_seed)
+        eval_scenarios=args.eval_scenarios, eval_seed=args.eval_seed, seed=args.seed)
     return summ, hold
 
 

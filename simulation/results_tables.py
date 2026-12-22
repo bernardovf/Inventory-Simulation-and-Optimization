@@ -1,4 +1,4 @@
-"""The three result tables: both models' plans on the point forecast and on every scenario, with costs.
+"""The four result tables: both models' plans on the point forecast, every scenario and actual 2022, with costs.
 
     python -m simulation.results_tables                        # rebuild the tables from the saved plans
     python -m simulation.results_tables --costs my_costs.csv   # ... priced with other costs
@@ -24,6 +24,9 @@ Outputs in ``<dataset>/results/``, one row per day:
   has seen (same generator, seed ``EVAL_SEED`` of :mod:`simulation.stochastic_mip`).
   Columns of both: Strategy, Scenario, Site, Product, Date, Demand, Order Quantity, Arrivals,
   Demand Met, Demand Unmet, Inventory and the costs.
+* ``results_simulation_actual.csv``: both plans replayed on the real 2022 demand, with the same
+  lead-time draws as the policies of :mod:`simulation.run` (there are no real lead times).
+  Same columns without Scenario.
 
 Costs per day: Holding Cost, Ordering Cost, Lost Sales Cost and Total Cost. Sum them over the
 days for a year's cost; average over ``Scenario`` for the expected cost.
@@ -49,7 +52,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
 from forecasting import evaluate as ev
 from forecasting.data import DEFAULT_SITES, RESULTS_DIR, load_demand
 from forecasting.run_validation import VALIDATION_START
-from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times
+from forecasting.safety_stock import LEAD_TIMES_CSV, load_lead_times, sample_lead_times
 
 from .mip_planner import forecast_from_origin, replay_fixed_orders
 from .run import COSTS_CSV, INITIAL_INVENTORY_CSV, SIM_START, load_costs, load_initial_inventory
@@ -69,6 +72,7 @@ STOCHASTIC_CSV = OUT_DIR / "stochastic_solution.csv"
 MODEL_CSV = "results_model.csv"
 TRAINING_CSV = "results_simulation_training.csv"
 TESTING_CSV = "results_simulation_testing.csv"
+ACTUAL_CSV = "results_simulation_actual.csv"
 DECIMALS = 4  # a day's holding cost of a slow mover is a few cents
 
 
@@ -130,8 +134,11 @@ def _write(frames: list[pd.DataFrame], path: Path) -> pd.DataFrame:
 def build(out: Path = RESULTS_DIR, deterministic: Path = DETERMINISTIC_CSV, stochastic: Path = STOCHASTIC_CSV,
           scenarios: Path = SCENARIOS_CSV, costs: Path = COSTS_CSV, lead_times: Path = LEAD_TIMES_CSV,
           initial_inventory: Path = INITIAL_INVENTORY_CSV, sites: list[str] | None = None, n_scenarios: int | None = N_SCENARIOS,
-          eval_scenarios: int = EVAL_SCENARIOS, eval_seed: int = EVAL_SEED) -> dict[str, pd.DataFrame]:
-    """Write the three tables to ``out`` and return them by file name. ``eval_scenarios=0`` skips the testing one."""
+          eval_scenarios: int = EVAL_SCENARIOS, eval_seed: int = EVAL_SEED, seed: int = 0) -> dict[str, pd.DataFrame]:
+    """Write the four tables to ``out`` and return them by file name. ``eval_scenarios=0`` skips the testing one.
+
+    ``seed`` picks the lead-time draws of the actual-2022 replay, as in :mod:`simulation.run`.
+    """
     plans = load_plans(deterministic, stochastic, sites)
     if not plans:
         raise SystemExit(f"no plans in {deterministic} or {stochastic} (run simulation.mip_planner and simulation.stochastic_mip)")
@@ -145,7 +152,7 @@ def build(out: Path = RESULTS_DIR, deterministic: Path = DETERMINISTIC_CSV, stoc
     lt, cost_table, init_all = load_lead_times(lead_times), load_costs(costs), load_initial_inventory(initial_inventory)
     start, dates = ev.split_index(panel.index, VALIDATION_START), panel.loc[SIM_START:].index.strftime("%Y-%m-%d")
     n = len(dates)
-    model, training, testing = [], [], []
+    model, training, testing, actual = [], [], [], []
     for i, series in enumerate(panel.columns):
         site, product = series.split("/")
         found = {k: v[(v.Site == site) & (v.Product == product)] for k, v in plans.items()}
@@ -158,6 +165,8 @@ def build(out: Path = RESULTS_DIR, deterministic: Path = DETERMINISTIC_CSV, stoc
         sets = [(training, load_scenarios(scenarios, series, n, n_scenarios))]
         if eval_scenarios:  # the same draws as the hold-out check of simulation.stochastic_mip
             sets.append((testing, holdout_scenarios(panel[series].iloc[:start], mean_lt, std_lt, eval_scenarios, n, eval_seed + i)))
+        actual_demand = panel.loc[SIM_START:, series].to_numpy()[None, :]  # one "scenario": what happened
+        actual_lt = sample_lead_times(mean_lt, std_lt, n, np.random.default_rng([seed, i, 1]))[None, :]
         for strategy, sol in found.items():
             if list(sol["Date"]) != list(dates):
                 raise SystemExit(f"the {strategy} plan of {series} does not cover {dates[0]} to {dates[-1]}: solve it again")
@@ -166,13 +175,15 @@ def build(out: Path = RESULTS_DIR, deterministic: Path = DETERMINISTIC_CSV, stoc
             orders = np.where(sol["Order (y_t)"] > 0, np.round(sol["q_t"].to_numpy(float)), 0.0)
             for rows, (D, L) in sets:
                 rows.append(scenario_rows(orders, D, L, dates, init, cost).assign(**keys))
+            actual.append(scenario_rows(orders, actual_demand, actual_lt, dates, init, cost).drop(columns="Scenario").assign(**keys))
 
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     tables = {}
     for name, rows, first in ((MODEL_CSV, model, ["Strategy", "Site", "Product"]),
                               (TRAINING_CSV, training, ["Strategy", "Scenario", "Site", "Product"]),
-                              (TESTING_CSV, testing, ["Strategy", "Scenario", "Site", "Product"])):
+                              (TESTING_CSV, testing, ["Strategy", "Scenario", "Site", "Product"]),
+                              (ACTUAL_CSV, actual, ["Strategy", "Site", "Product"])):
         if rows:
             rows = sorted(rows, key=lambda f: f["Strategy"].iloc[0])  # stable: sites keep their order
             tables[name] = _write([f[first + [c for c in f if c not in first]] for f in rows], out / name)
@@ -190,6 +201,7 @@ def main(argv=None):
     ap.add_argument("--n-scenarios", type=int, default=N_SCENARIOS, help="use only the first N training scenarios")
     ap.add_argument("--eval-scenarios", type=int, default=EVAL_SCENARIOS, help="testing scenarios per site (0 = skip)")
     ap.add_argument("--eval-seed", type=int, default=EVAL_SEED)
+    ap.add_argument("--seed", type=int, default=0, help="lead-time draws of the actual-2022 replay (as simulation.run)")
     ap.add_argument("--costs", type=Path, default=COSTS_CSV)
     ap.add_argument("--lead-times", type=Path, default=LEAD_TIMES_CSV)
     ap.add_argument("--initial-inventory", type=Path, default=INITIAL_INVENTORY_CSV)

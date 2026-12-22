@@ -12,12 +12,13 @@ synthetic/                16 generated demand patterns, one site each
     results_model.csv                   both models' plans on the point forecast
     results_simulation_training.csv     both plans on the 50 scenarios the stochastic model is built on
     results_simulation_testing.csv      both plans on 200 scenarios neither model has seen
+    results_simulation_actual.csv       both plans on the 2022 demand in demand.csv
     details/                            forecasts, policy simulations, MIP plans, reports and charts
 ```
 
-The three result tables have one row per day and a `Strategy` column (`Deterministic` = the
-whole-year MIP without safety stock, `Stochastic` = the two-stage MIP). The simulation tables also have
-`Scenario`. All three end with `Holding Cost`, `Ordering Cost`, `Lost Sales Cost` and `Total Cost`
+The four result tables have one row per day and a `Strategy` column (`Deterministic` = the
+whole-year MIP without safety stock, `Stochastic` = the two-stage MIP). The training and
+testing tables also have `Scenario`. All four end with `Holding Cost`, `Ordering Cost`, `Lost Sales Cost` and `Total Cost`
 per day. For example, the expected yearly cost per site:
 
 ```python
@@ -46,7 +47,7 @@ python -m simulation.run               # (s,Q), (s,S), (R,S) policies replayed o
 python -m simulation.mip_planner       # free-form ordering MIP (settings in the CONFIG block at the top of the file)
 python -m simulation.mip_planner --mode both --parallel   # whole-year and rolling MIPs, as in results/details/
 python -m simulation.stochastic_mip    # two-stage stochastic MIP over the 50 scenarios (results/details/stochastic/STOCHASTIC.md)
-python -m simulation.results_tables    # rebuild the three result tables from the saved plans
+python -m simulation.results_tables    # rebuild the four result tables from the saved plans
 python -m pytest -q tests
 ```
 
@@ -105,4 +106,4 @@ The plan is checked on 200 fresh hold-out scenarios next to the three policies a
 deterministic "MIP whole year" plans, and replayed on actual 2022. Settings are in the
 CONFIG block at the top of the file (`SOLVER = "gurobi"` works as in `mip_planner`).
 Its own outputs go to `results/details/stochastic/` (see `STOCHASTIC.md` there), and it
-rebuilds the three result tables in `results/`. With `--out`, everything goes to that folder instead.
+rebuilds the four result tables in `results/`. With `--out`, everything goes to that folder instead.
