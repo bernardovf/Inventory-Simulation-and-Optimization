@@ -2,10 +2,11 @@
 
 ## Folders
 
-Two data sets, each with the same layout:
+Three data sets, each with the same layout:
 
 ```
 provided/                 the real demand of P1 at W1-W5
+provided/bibitor/         3 products at 5 stores of the Bibitor teaching case (see its data/README.md)
 synthetic/                16 generated demand patterns, one site each
   data/                   inputs: demand, lead times, costs, opening stock, the 50 training scenarios
   results/
@@ -55,6 +56,14 @@ Run from the repository root. The scripts also work as plain files
 (`python forecasting/safety_stock.py`) from any folder. They use
 `provided/` unless you switch the data set (below). Forecasting outputs go to
 `results/details/forecasting/`; see its `REPORT.md`.
+
+## Bibitor data
+
+`provided/bibitor/` has a second data set with several products per site and lead times taken from
+purchase orders. Select it with `DATASET = "bibitor"` in `forecasting/data.py` or
+`DEMAND_DATASET=bibitor`. It has one year, so it trains on January to June 2016 and tests on July to
+December. Its results cover two products of one store so far (`--sites S34/B6570 S34/B3405`). Sources and
+assumptions are in `provided/bibitor/data/README.md`.
 
 ## Synthetic demand
 

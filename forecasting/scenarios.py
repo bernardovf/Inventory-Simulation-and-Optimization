@@ -64,7 +64,7 @@ if __package__ in (None, ""):  # run as a file: make package imports work
     __package__ = "forecasting"
 
 from . import evaluate as ev
-from .data import DATA_DIR, DATASET, DETAILS_DIR, load_demand
+from .data import DATA_DIR, DATASET, DETAILS_DIR, SIM_END, SIM_START, load_demand
 from .models import TSB, Combination
 from .run_validation import VALIDATION_START, _md, _style
 from .safety_stock import load_lead_times, sample_lead_times
@@ -73,7 +73,6 @@ from .safety_stock import load_lead_times, sample_lead_times
 # CONFIG
 N_SCENARIOS = 50
 SEED = 2022
-YEAR = 2022
 SEASONAL_SHAPE = False      # apply 2021's yearly swing (shifted / rescaled) to 2022; see note
 SHIFT_DAYS = 14             # peak shift drawn uniformly in -SHIFT_DAYS..+SHIFT_DAYS
 AMPLITUDE = (0.8, 1.2)      # amplitude scale drawn uniformly in this range
@@ -121,15 +120,17 @@ def yearly_swing(y: np.ndarray) -> np.ndarray:
     return lvl / np.maximum(trend, 1e-9) - 1
 
 
-def level_params(F: np.ndarray, A: np.ndarray, c: float, min_n: int = 100) -> dict:
+def level_params(F: np.ndarray, A: np.ndarray, c: float, min_n: int | None = None) -> dict:
     """How far 28-day demand strays from the forecast in the 2021 backtest.
 
     For non-overlapping 28-day windows starting ``h0`` days after the origin (only windows
-    with at least ``min_n`` origins): ``var`` = mean variance of log(actual / forecast)
+    with at least ``min_n`` origins; by default 100, or a third of them all when the
+    training period is shorter than a year): ``var`` = mean variance of log(actual / forecast)
     over the windows, ``rho`` = correlation of that log error between consecutive windows
     of the same origin (how persistent a level error is), ``slope`` = growth of the
     variance per day of horizon (random-walk part, 0 if it does not grow).
     """
+    min_n = min(100, F.shape[0] // 3) if min_n is None else min_n
     logs, h0s = [], []
     for h0 in range(0, F.shape[1] - WINDOW + 1, WINDOW):
         a, f = A[:, h0 : h0 + WINDOW].sum(axis=1), F[:, h0 : h0 + WINDOW].sum(axis=1)
@@ -350,7 +351,7 @@ def main(argv=None):
 
     panel = load_demand()
     start = ev.split_index(panel.index, VALIDATION_START)
-    dates22 = pd.date_range(f"{YEAR}-01-01", f"{YEAR}-12-31", freq="D")
+    dates22 = pd.date_range(SIM_START, SIM_END, freq="D")
     lt = load_lead_times()
 
     frames, info_rows = [], []
@@ -393,7 +394,7 @@ def main(argv=None):
 def write_tables(summary: pd.DataFrame, args, path: Path):
     t = pd.DataFrame(
         {
-            "Site": summary.Site,
+            "Site": summary.Site if summary.Site.is_unique else summary.Site + "/" + summary.Product,
             "method": summary.method.str.split(" ").str[0],
             "ADI H2 2021": summary.ADI_H2_2021.map("{:.2f}".format),
             "weeks checked": summary.get("weeks", pd.Series(0, index=summary.index)).fillna(0).astype(int).map(str),

@@ -1,0 +1,16 @@
+Plant,Material_Number,lead_time_mean_days,lead_time_std_days,is_placeholder
+S34,B6570,6.69,2.03,false
+S34,B3405,7.56,2.32,false
+S34,B8068,7.15,2.18,false
+S38,B6570,7.19,2.13,false
+S38,B3405,7.82,2.08,false
+S38,B8068,7.71,2.17,false
+S66,B6570,7.0,2.16,false
+S66,B3405,7.18,2.05,false
+S66,B8068,7.03,2.07,false
+S73,B6570,7.11,2.18,false
+S73,B3405,7.7,2.14,false
+S73,B8068,7.31,2.12,false
+S76,B6570,6.66,2.09,false
+S76,B3405,7.16,2.1,false
+S76,B8068,7.01,2.1,false
