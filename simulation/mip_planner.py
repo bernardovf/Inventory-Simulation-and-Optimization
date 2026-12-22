@@ -321,7 +321,7 @@ def plan_orders(forecast, on_hand, arrivals, L: int, cost, safety_stock: float, 
         "q": np.array([q[j].value() if y[j].value() > 0.5 else 0.0 for j in range(nj)]),  # unrounded
         "I": np.array([I[k].value() for k in range(H)]),
         "u": np.array([u[k].value() for k in range(H)]),
-        "v": np.array([v[k].value() for k in range(H)]),
+        "v": np.array([v[k].value() or 0.0 for k in range(H)]),  # None when unused (no floor and zero penalty)
     }
     return plan, {"objective": obj, "bound": bound, "gap": (obj - bound) / obj if obj else 0.0, "status": status, "solution": solution}
 

@@ -146,3 +146,14 @@ def test_planning_mip_min_fill_rate(order_today):
     assert held["solution"]["u"][reach].sum() <= 0.1 * f[reach].sum() + 1e-6
     # days before k0 cannot be helped by this solve: 1,000 on hand covers only 2 of them, and that is still feasible
     assert held["solution"]["u"][: k0 - 1].sum() > 0
+
+
+def test_planning_mip_zero_stockout_cost():
+    """With a zero lost-sales cost and no floor the shortfall variables are unused; the solution must still be complete."""
+    from simulation.mip_planner import plan_orders
+    from simulation.run import load_costs
+
+    cost = load_costs().iloc[0].copy()
+    cost["stockout_cost_per_unit"] = 0.0
+    _, info = plan_orders(np.full(20, 500.0), 1000.0, np.zeros(20), 3, cost, 0.0, 0.0, 30, min_fill=0.9)
+    assert np.allclose(info["solution"]["v"], 0)
